@@ -15,9 +15,14 @@ import {
 } from 'react-native';
  // Lista de categorías disponibles
 const categoriesList = ['Food', 'Music', 'Art', 'Sports'];
-const userUid = 'aB1FNMJV5OOOex6jhLJADZJ6VKF3';
+
+type CreateEventProps = {
+  onClose?: () => void;
+  userUid: string;
+};
+
  // Componente para crear un nuevo evento
-export default function CreateEvent({ onClose }) {
+export default function CreateEvent({ onClose, userUid }: CreateEventProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState('');

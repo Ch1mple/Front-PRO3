@@ -1,77 +1,258 @@
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import { getEventsByUserUid, getUserByUserUid } from '@/services/apiService';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import React, { useCallback, useState } from 'react';
+import { ThemedText } from "@/components/ThemedText";
+import { ThemedView } from "@/components/ThemedView";
+import { getEventsByUserUid, getUserByUserUid } from "@/services/apiService";
+import { useNavigation } from "@react-navigation/native";
+import React, { useState } from "react";
 
-import CreateEvent from '@/components/CreateEvent';
-import { Ionicons } from '@expo/vector-icons';
+import CreateEvent from "@/components/CreateEvent";
+import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Image,
+  Linking,
+  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
-// usuario utilizado para las pruebas y demo
-const userUid = 'aB1FNMJV5OOOex6jhLJADZJ6VKF3'; 
+} from "react-native";
 
 export default function ProfileScreen() {
+  const [accessPanel, setAccessPanel] = useState<"login" | "request">("login");
   const [showCreateEvent, setShowCreateEvent] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [userUid, setUserUid] = useState("");
+  const [enteredUid, setEnteredUid] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [requestTitle, setRequestTitle] = useState("");
+  const [requestDescription, setRequestDescription] = useState("");
+  const [requestError, setRequestError] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigation = useNavigation();
 
-  const fetchUserEvents = async () => {
+  const handleAccountRequest = async () => {
+    const title = requestTitle.trim();
+    const description = requestDescription.trim();
+    if (!title || !description) {
+      setRequestError("Completa el título y la descripción de la solicitud.");
+      return;
+    }
+
+    setRequestError("");
+    const subject = `Solicitud de cuenta: ${title}`;
+    const body = `Título: ${title}\n\nDescripción:\n${description}`;
+    const mailtoUrl = `mailto:jorivero@uoc.edu?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
     try {
+      await Linking.openURL(mailtoUrl);
+      Alert.alert(
+        "Solicitud preparada",
+        "Se ha abierto tu aplicación de correo con la solicitud. Revisa y envía el mensaje para pedir tu cuenta.",
+      );
+    } catch (error) {
+      console.error("Failed to open email app:", error);
+      setRequestError(
+        "No se pudo abrir la aplicación de correo. Comprueba que tienes una configurada e inténtalo de nuevo.",
+      );
+    }
+  };
+
+  const handleLogin = async () => {
+    const uid = enteredUid.trim();
+    if (!uid) {
+      setLoginError("Introduce tu ID de usuario.");
+      return;
+    }
+
+    try {
+      setLoginError("");
       setLoading(true);
 
-      // Llmada para obtener datos del usuario
-      const userData = await getUserByUserUid(userUid);
-      setUser(userData);
+      const userData = await getUserByUserUid(uid);
+      if (!userData) {
+        setLoginError("No se encontró ningún usuario con ese ID.");
+        return;
+      }
 
-      // llamada para obtener eventos del usuario
-      const userEvents = await getEventsByUserUid(userUid);
-      setEvents(userEvents);
+      setUser(userData);
+      setUserUid(uid);
+
+      try {
+        const userEvents = await getEventsByUserUid(uid);
+        setEvents(Array.isArray(userEvents) ? userEvents : []);
+      } catch (error) {
+        console.error("Failed to load profile events:", error);
+        setEvents([]);
+      }
     } catch (e) {
-      console.error(e);
-      setUser(null);
-      setEvents([]);
+      console.error("Failed to load profile:", e);
+      setLoginError(
+        "No se pudo iniciar sesión. Comprueba el ID y la conexión.",
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  useFocusEffect(
-    useCallback(() => {
-      fetchUserEvents();
-    }, [])
-  );
+  if (showCreateEvent) {
+    return (
+      <CreateEvent
+        userUid={userUid}
+        onClose={() => setShowCreateEvent(false)}
+      />
+    );
+  }
+
+  if (!user) {
+    return (
+      <ThemedView style={styles.loginContainer}>
+        <ScrollView
+          contentContainerStyle={styles.loginContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.accessPanelSwitcher}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ selected: accessPanel === "login" }}
+              onPress={() => setAccessPanel("login")}
+              style={[
+                styles.accessPanelButton,
+                accessPanel === "login" && styles.accessPanelButtonActive,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.accessPanelButtonText,
+                  accessPanel === "login" && styles.accessPanelButtonTextActive,
+                ]}
+              >
+                Iniciar sesión
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ selected: accessPanel === "request" }}
+              onPress={() => setAccessPanel("request")}
+              style={[
+                styles.accessPanelButton,
+                accessPanel === "request" && styles.accessPanelButtonActive,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.accessPanelButtonText,
+                  accessPanel === "request" &&
+                    styles.accessPanelButtonTextActive,
+                ]}
+              >
+                Solicitar cuenta
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {accessPanel === "login" ? (
+            <View style={styles.loginCard}>
+              <Ionicons
+                name="person-circle-outline"
+                size={64}
+                color="#007AFF"
+              />
+              <ThemedText type="title">Iniciar sesión</ThemedText>
+              <Text style={styles.loginDescription}>
+                Introduce tu ID de usuario para publicar y gestionar tus
+                eventos.
+              </Text>
+              <TextInput
+                accessibilityLabel="ID de usuario"
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!loading}
+                onChangeText={setEnteredUid}
+                onSubmitEditing={handleLogin}
+                placeholder="Introduce ID" //aB1FNMJV5OOOex6jhLJADZJ6VKF3
+                returnKeyType="go"
+                style={styles.loginInput}
+                value={enteredUid}
+              />
+              {loginError ? (
+                <Text style={styles.loginError}>{loginError}</Text>
+              ) : null}
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={loading}
+                onPress={handleLogin}
+                style={[
+                  styles.loginButton,
+                  loading && styles.loginButtonDisabled,
+                ]}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.loginButtonText}>Continuar</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.requestCard}>
+              <View style={styles.requestHeading}>
+                <Ionicons name="mail-outline" size={24} color="#007AFF" />
+                <ThemedText type="subtitle">Solicita una cuenta</ThemedText>
+              </View>
+              <Text style={styles.loginDescription}>
+                ¿Todavía no tienes cuenta? Envíanos una solicitud y nos
+                pondremos en contacto contigo.
+              </Text>
+              <TextInput
+                accessibilityLabel="Título de la solicitud"
+                onChangeText={setRequestTitle}
+                placeholder="Título"
+                returnKeyType="next"
+                style={styles.loginInput}
+                value={requestTitle}
+              />
+              <TextInput
+                accessibilityLabel="Descripción de la solicitud"
+                multiline
+                onChangeText={setRequestDescription}
+                placeholder="Cuéntanos brevemente por qué necesitas una cuenta"
+                style={[styles.loginInput, styles.requestDescriptionInput]}
+                textAlignVertical="top"
+                value={requestDescription}
+              />
+              {requestError ? (
+                <Text style={styles.loginError}>{requestError}</Text>
+              ) : null}
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={handleAccountRequest}
+                style={styles.loginButton}
+              >
+                <Text style={styles.loginButtonText}>Enviar solicitud</Text>
+              </TouchableOpacity>
+              <Text style={styles.requestFootnote}>
+                Se abrirá tu aplicación de correo para que revises y envíes el
+                mensaje.
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+      </ThemedView>
+    );
+  }
 
   if (loading) {
     return <ActivityIndicator size="large" style={{ marginTop: 40 }} />;
   }
 
-  if (showCreateEvent) {
-    return <CreateEvent onClose={() => setShowCreateEvent(false)} />;
-  }
-
-  if (!user) {
-    return (
-      <View style={styles.center}>
-        <Text>User not found.</Text>
-      </View>
-    );
-  }
-
   return (
     <View style={{ flex: 1 }}>
       <ThemedView style={{ flex: 1 }}>
-        <View style={styles.headerContainer}>
+        {/*<View style={styles.headerContainer}>
           <IconSymbol
             size={310}
             color="#808080"
@@ -80,23 +261,26 @@ export default function ProfileScreen() {
           />
         </View>
 
-        {/* Info del perfil */}
+         Info del perfil
         <ThemedView style={styles.titleContainer}>
-          <ThemedText type="title">{user.username}'s Events</ThemedText>
+          <ThemedText type="title">Eventos de {user.username}</ThemedText>
         </ThemedView>
-
+*/}
         <View style={styles.container}>
           <Image source={{ uri: user.img_url }} style={styles.avatar} />
           <Text style={styles.username}>{user.username}</Text>
           <Text style={styles.description}>{user.description}</Text>
           <Text style={styles.email}>{user.email}</Text>
           <View style={styles.locationRow}>
-            <Image source={{ uri: user.location?.country_img }} style={styles.flag} />
+            <Image
+              source={{ uri: user.location?.country_img }}
+              style={styles.flag}
+            />
             <Text style={styles.locationText}>
-              {user.location?.city}, {user.location?.region}, {user.location?.country}
+              {user.location?.city}, {user.location?.region},{" "}
+              {user.location?.country}
             </Text>
           </View>
-          
         </View>
 
         {/* Grid de eventos */}
@@ -107,10 +291,17 @@ export default function ProfileScreen() {
             numColumns={2}
             contentContainerStyle={styles.eventsGrid}
             renderItem={({ item }) => (
-              <TouchableOpacity onPress={() => navigation.navigate('FullEvent', { eventId: item.id })} style={{ flex: 1 }}>
+              <TouchableOpacity
+                onPress={() =>
+                  navigation.navigate("FullEvent", { eventId: item.id })
+                }
+                style={{ flex: 1 }}
+              >
                 <View style={styles.eventCard}>
                   <Image
-                    source={{ uri: item.poster || 'https://via.placeholder.com/150' }}
+                    source={{
+                      uri: item.poster || "https://via.placeholder.com/150",
+                    }}
                     style={styles.eventImage}
                     resizeMode="cover"
                   />
@@ -122,7 +313,7 @@ export default function ProfileScreen() {
             )}
           />
         ) : (
-          <Text style={{ textAlign: 'center', marginVertical: 20 }}>
+          <Text style={{ textAlign: "center", marginVertical: 20 }}>
             No events found for this user.
           </Text>
         )}
@@ -140,49 +331,134 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', padding: 24 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  container: { alignItems: "center", padding: 24 },
+  loginContainer: { flex: 1 },
+  loginContent: { flexGrow: 1, justifyContent: "center", gap: 28, padding: 24 },
+  accessPanelSwitcher: {
+    backgroundColor: "rgba(127, 127, 127, 0.12)",
+    borderRadius: 10,
+    flexDirection: "row",
+    padding: 4,
+  },
+  accessPanelButton: {
+    alignItems: "center",
+    borderRadius: 7,
+    flex: 1,
+    justifyContent: "center",
+    minHeight: 42,
+    paddingHorizontal: 8,
+  },
+  accessPanelButtonActive: { backgroundColor: "#007AFF" },
+  accessPanelButtonText: { color: "#666", fontSize: 14, fontWeight: "600" },
+  accessPanelButtonTextActive: { color: "#fff" },
+  loginCard: { alignItems: "center", gap: 16 },
+  requestCard: {
+    alignItems: "stretch",
+    backgroundColor: "rgba(127, 127, 127, 0.08)",
+    borderColor: "rgba(127, 127, 127, 0.2)",
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 14,
+    padding: 20,
+  },
+  requestHeading: { alignItems: "center", flexDirection: "row", gap: 10 },
+  requestDescriptionInput: { minHeight: 110, paddingTop: 14 },
+  requestFootnote: {
+    color: "#777",
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: "center",
+  },
+  loginDescription: {
+    color: "#777",
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: "center",
+  },
+  loginInput: {
+    alignSelf: "stretch",
+    backgroundColor: "#fff",
+    borderColor: "#ccc",
+    borderRadius: 8,
+    borderWidth: 1,
+    color: "#222",
+    padding: 14,
+  },
+  loginError: { alignSelf: "stretch", color: "#c62828", textAlign: "center" },
+  loginButton: {
+    alignItems: "center",
+    alignSelf: "stretch",
+    backgroundColor: "#007AFF",
+    borderRadius: 8,
+    justifyContent: "center",
+    minHeight: 48,
+    padding: 12,
+  },
+  loginButtonDisabled: { opacity: 0.65 },
+  loginButtonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  headerContainer: {
+    height: 160,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    marginBottom: 8,
+  },
   avatar: { width: 96, height: 96, borderRadius: 48, marginBottom: 12 },
-  username: { fontSize: 22, fontWeight: 'bold', marginBottom: 4, color: '#fff' },
-  description: { fontSize: 15, color: '#fff', marginBottom: 4 },
-  email: { fontSize: 14, color: '#fff', marginBottom: 8 },
-  locationRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  username: {
+    fontSize: 22,
+    fontWeight: "bold",
+    marginBottom: 4,
+    color: "#fff",
+  },
+  description: { fontSize: 15, color: "#fff", marginBottom: 4 },
+  email: { fontSize: 14, color: "#fff", marginBottom: 8 },
+  locationRow: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
   flag: { width: 32, height: 32, marginRight: 8, borderRadius: 16 },
-  locationText: { fontSize: 14, color: '#b3a5a5ff' },
-  createdAt: { fontSize: 13, color: '#fff', marginTop: 8 },
-  headerImage: { color: '#808080', bottom: -90, left: -35, position: 'absolute' },
-  titleContainer: { flexDirection: 'row', gap: 8 },
+  locationText: { fontSize: 14, color: "#b3a5a5ff" },
+  createdAt: { fontSize: 13, color: "#fff", marginTop: 8 },
+  headerImage: {
+    color: "#808080",
+    bottom: -90,
+    left: -35,
+    position: "absolute",
+  },
+  titleContainer: { flexDirection: "row", gap: 8 },
   eventsGrid: { paddingHorizontal: 16, paddingBottom: 40 },
   eventCard: {
     flex: 1,
     margin: 8,
-    backgroundColor: '#d7fbfdf3',
+    backgroundColor: "#d7fbfdf3",
     borderRadius: 8,
     padding: 10,
-    alignItems: 'center',
-    overflow: 'hidden', 
+    alignItems: "center",
+    overflow: "hidden",
   },
   eventImage: {
-    width: '100%',     
-    height: 220,       
+    width: "100%",
+    height: 220,
     marginBottom: 8,
-    borderRadius: 0,    
+    borderRadius: 0,
   },
-  eventTitle: { fontSize: 14, fontWeight: 'bold', textAlign: 'center', marginBottom: 4 },
-  eventDate: { fontSize: 12, color: '#666', marginBottom: 2 },
-  eventLocation: { fontSize: 12, color: '#444' },
+  eventTitle: {
+    fontSize: 14,
+    fontWeight: "bold",
+    textAlign: "center",
+    marginBottom: 4,
+  },
+  eventDate: { fontSize: 12, color: "#666", marginBottom: 2 },
+  eventLocation: { fontSize: 12, color: "#444" },
   fab: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 30,
     right: 20,
-    backgroundColor: '#007AFF',
+    backgroundColor: "#007AFF",
     width: 60,
     height: 60,
     borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     elevation: 5,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOpacity: 0.3,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 4,
