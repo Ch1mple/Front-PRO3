@@ -1,131 +1,796 @@
-// components/CreateEvent.js
-import { postEvent } from '@/services/apiService';
-import React, { useState } from 'react';
-import { Alert, Button, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  getAllUsers,
+  getEvents,
+  getSolicitudes,
+  postUser,
+  updateSolicitudEstado,
+} from "@/services/apiService";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-const categoriesList = ['Game Boards', 'Food', 'Music', 'Art', 'Sports']; // example categories
+type Solicitud = {
+  id: number;
+  nombre: string;
+  contacto?: string;
+  titulo: string;
+  descripcion: string;
+  fecha_solicitud: string;
+  estado: "pendiente" | "aceptada" | "cancelada" | string;
+};
 
-export default function CreateEvent() {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [date, setDate] = useState('');
-  const [location, setLocation] = useState('');
-  const [poster, setPoster] = useState('');
-  const [category, setCategory] = useState([]);
+type AdminPanelProps = {
+  onLogout?: () => void;
+};
 
-  const toggleCategory = (cat) => {
-    setCategory((prev) =>
-      prev.includes(cat) ? prev.filter(c => c !== cat) : [...prev, cat]
-    );
-  };
+type SortBy = "estado" | "fecha";
+type SortDirection = "asc" | "desc";
 
-  const handleSubmit = async () => {
-    if (!title || !description || !date || !location || !poster || category.length === 0) {
-      Alert.alert('Validation', 'Please fill all fields and select at least one category.');
+const PAGE_SIZE = 5;
+const STATUS_ORDER: Record<string, number> = {
+  pendiente: 0,
+  aceptada: 1,
+  cancelada: 2,
+};
+
+export default function AdminPanel({ onLogout }: AdminPanelProps) {
+  const router = useRouter();
+  const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [stats, setStats] = useState<{
+    users: number | null;
+    events: number | null;
+  }>({ users: null, events: null });
+  const [statsError, setStatsError] = useState("");
+  const [selectedRequest, setSelectedRequest] = useState<Solicitud | null>(
+    null,
+  );
+  const [sortBy, setSortBy] = useState<SortBy>("fecha");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [currentPage, setCurrentPage] = useState(0);
+  const [createdProfileRequestIds, setCreatedProfileRequestIds] = useState<
+    Set<number>
+  >(() => new Set());
+  const [updatingRequest, setUpdatingRequest] = useState<{
+    id: number;
+    estado: "aceptada" | "cancelada";
+  } | null>(null);
+
+  const fetchSolicitudes = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const data = await getSolicitudes();
+      if (!Array.isArray(data)) {
+        throw new Error(
+          "La respuesta de solicitudes no tiene un formato válido.",
+        );
+      }
+      setSolicitudes(data);
+    } catch (error) {
+      console.error("Failed to load account requests:", error);
+      setLoadError(
+        "No se pudieron cargar las solicitudes. Comprueba la conexión e inténtalo de nuevo.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchStats = useCallback(async () => {
+    setStatsError("");
+    const [usersResult, eventsResult] = await Promise.allSettled([
+      getAllUsers(),
+      getEvents(),
+    ]);
+
+    let users: number | null = null;
+    let events: number | null = null;
+    if (usersResult.status === "rejected") {
+      console.error("Failed to load user count:", usersResult.reason);
+    } else if (!Array.isArray(usersResult.value)) {
+      console.error("Users endpoint returned an invalid response.");
+    } else {
+      users = usersResult.value.length;
+    }
+    if (eventsResult.status === "rejected") {
+      console.error("Failed to load event count:", eventsResult.reason);
+    } else if (!Array.isArray(eventsResult.value)) {
+      console.error("Events endpoint returned an invalid response.");
+    } else {
+      events = eventsResult.value.length;
+    }
+    setStats({ users, events });
+    if (users === null || events === null) {
+      setStatsError("No se pudieron cargar todas las métricas.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchSolicitudes();
+    void fetchStats();
+  }, [fetchSolicitudes, fetchStats]);
+
+  const changeEstado = async (
+    solicitudId: number,
+    estado: "aceptada" | "cancelada",
+  ) => {
+    const solicitud = solicitudes.find((item) => item.id === solicitudId);
+    if (!solicitud) {
+      setLoadError("No se encontró la solicitud que intentas actualizar.");
       return;
     }
 
-    const newEvent = { title, description, date, location, poster, category };
+    setUpdatingRequest({ id: solicitudId, estado });
+    setLoadError("");
+    let profileCreatedNow = false;
+
+    if (
+      estado === "aceptada" &&
+      solicitud.estado !== "aceptada" &&
+      !createdProfileRequestIds.has(solicitudId)
+    ) {
+      try {
+        await postUser({
+          nombre: solicitud.nombre,
+        });
+        setCreatedProfileRequestIds((current) => {
+          const updated = new Set(current);
+          updated.add(solicitudId);
+          return updated;
+        });
+        profileCreatedNow = true;
+        void fetchStats();
+      } catch (error) {
+        console.error(
+          "Failed to create user profile for account request:",
+          error,
+        );
+        setLoadError(
+          "No se pudo crear el perfil. La solicitud sigue sin aceptar; comprueba los datos y vuelve a intentarlo.",
+        );
+        setUpdatingRequest(null);
+        return;
+      }
+    }
 
     try {
-      const response = await postEvent(newEvent);
-      Alert.alert('Success', 'Event created successfully!');
-      // Reset form
-      setTitle('');
-      setDescription('');
-      setDate('');
-      setLocation('');
-      setPoster('');
-      setCategory([]);
+      await updateSolicitudEstado(solicitudId, estado);
+      const updated = (current: Solicitud[]) =>
+        current.map((solicitud) =>
+          solicitud.id === solicitudId ? { ...solicitud, estado } : solicitud,
+        );
+      setSolicitudes(updated);
+      setSelectedRequest((current) =>
+        current?.id === solicitudId ? { ...current, estado } : current,
+      );
     } catch (error) {
-      Alert.alert('Error', error.message || 'Failed to create event');
+      console.error("Failed to update account request:", error);
+      setLoadError(
+        profileCreatedNow
+          ? "El perfil se creó, pero no se pudo actualizar la solicitud. Vuelve a intentarlo para completar la aceptación."
+          : "No se pudo actualizar el estado. Comprueba la conexión e inténtalo de nuevo.",
+      );
+    } finally {
+      setUpdatingRequest(null);
     }
   };
 
+  const formatDate = (date: string) => {
+    const parsedDate = new Date(date);
+    return Number.isNaN(parsedDate.getTime())
+      ? date
+      : parsedDate.toLocaleDateString("es-ES");
+  };
+
+  const sortedSolicitudes = useMemo(() => {
+    return [...solicitudes].sort((first, second) => {
+      let comparison = 0;
+
+      if (sortBy === "estado") {
+        const firstOrder =
+          STATUS_ORDER[first.estado] ?? Number.MAX_SAFE_INTEGER;
+        const secondOrder =
+          STATUS_ORDER[second.estado] ?? Number.MAX_SAFE_INTEGER;
+        comparison =
+          firstOrder === secondOrder
+            ? first.estado.localeCompare(second.estado, "es")
+            : firstOrder - secondOrder;
+      } else {
+        const firstDate = new Date(first.fecha_solicitud).getTime();
+        const secondDate = new Date(second.fecha_solicitud).getTime();
+        comparison =
+          (Number.isNaN(firstDate) ? 0 : firstDate) -
+          (Number.isNaN(secondDate) ? 0 : secondDate);
+      }
+
+      return sortDirection === "asc" ? comparison : -comparison;
+    });
+  }, [solicitudes, sortBy, sortDirection]);
+
+  const totalPages = Math.ceil(sortedSolicitudes.length / PAGE_SIZE);
+  const visiblePage = Math.min(currentPage, Math.max(totalPages - 1, 0));
+  const visibleSolicitudes = sortedSolicitudes.slice(
+    visiblePage * PAGE_SIZE,
+    (visiblePage + 1) * PAGE_SIZE,
+  );
+
+  const changeSort = (newSortBy: SortBy) => {
+    if (newSortBy === sortBy) {
+      setSortDirection((direction) => (direction === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(newSortBy);
+      setSortDirection(newSortBy === "fecha" ? "desc" : "asc");
+    }
+    setCurrentPage(0);
+  };
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.label}>Title</Text>
-      <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="Event title" />
-
-      <Text style={styles.label}>Description</Text>
-      <TextInput
-        style={[styles.input, { height: 80 }]}
-        value={description}
-        onChangeText={setDescription}
-        placeholder="Event description"
-        multiline
-      />
-
-      <Text style={styles.label}>Date (YYYY-MM-DD)</Text>
-      <TextInput style={styles.input} value={date} onChangeText={setDate} placeholder="2025-10-03" />
-
-      <Text style={styles.label}>Location</Text>
-      <TextInput style={styles.input} value={location} onChangeText={setLocation} placeholder="CC Arenas" />
-
-      <Text style={styles.label}>Poster URL</Text>
-      <TextInput style={styles.input} value={poster} onChangeText={setPoster} placeholder="https://..." />
-
-      <Text style={styles.label}>Categories</Text>
-      <View style={styles.categoriesContainer}>
-        {categoriesList.map(cat => (
-          <Text
-            key={cat}
-            style={[
-              styles.categoryTag,
-              category.includes(cat) ? styles.categorySelected : styles.categoryUnselected,
-            ]}
-            onPress={() => toggleCategory(cat)}
-          >
-            {cat}
-          </Text>
-        ))}
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.eyebrow}>ADMINISTRACIÓN</Text>
+          <Text style={styles.title}>Resumen general</Text>
+        </View>
+        <TouchableOpacity
+          accessibilityLabel="Cerrar sesión de administrador"
+          accessibilityRole="button"
+          onPress={onLogout ?? (() => router.back())}
+          style={styles.logoutButton}
+        >
+          <Ionicons name="log-out-outline" size={22} color="#007AFF" />
+        </TouchableOpacity>
       </View>
 
-      <Button title="Create Event" onPress={handleSubmit} />
-    </ScrollView>
+      <View style={styles.metrics}>
+        <View style={styles.metricCard}>
+          <View style={[styles.metricIcon, styles.usersIcon]}>
+            <Ionicons name="people-outline" size={19} color="#4169e1" />
+          </View>
+          <Text style={styles.metricValue}>
+            {stats.users?.toLocaleString("es-ES") ?? "—"}
+          </Text>
+          <Text style={styles.metricLabel}>Usuarios</Text>
+        </View>
+        <View style={styles.metricCard}>
+          <View style={[styles.metricIcon, styles.eventsIcon]}>
+            <Ionicons name="calendar-outline" size={19} color="#16875d" />
+          </View>
+          <Text style={styles.metricValue}>
+            {stats.events?.toLocaleString("es-ES") ?? "—"}
+          </Text>
+          <Text style={styles.metricLabel}>Eventos creados</Text>
+        </View>
+      </View>
+
+      {loadError ? <Text style={styles.error}>{loadError}</Text> : null}
+      {statsError ? <Text style={styles.statsError}>{statsError}</Text> : null}
+
+      <View style={styles.sectionHeader}>
+        <View>
+          <Text style={styles.sectionTitle}>Solicitudes</Text>
+          <Text style={styles.sectionSubtitle}>
+            {solicitudes.length}{" "}
+            {solicitudes.length === 1 ? "solicitud" : "solicitudes"}
+          </Text>
+        </View>
+        <TouchableOpacity
+          accessibilityLabel="Actualizar panel"
+          accessibilityRole="button"
+          disabled={loading}
+          onPress={() => {
+            void fetchSolicitudes();
+            void fetchStats();
+          }}
+          style={styles.refreshButton}
+        >
+          <Ionicons name="refresh-outline" size={19} color="#B4BBC0" />
+        </TouchableOpacity>
+      </View>
+
+      {solicitudes.length > 0 ? (
+        <View style={styles.sortControls}>
+          <Text style={styles.sortLabel}>Ordenar por</Text>
+          {(["estado", "fecha"] as const).map((criterion) => {
+            const isActive = sortBy === criterion;
+            const label = criterion === "estado" ? "Estado" : "Fecha";
+            const directionIcon =
+              sortDirection === "asc" ? "arrow-up" : "arrow-down";
+
+            return (
+              <TouchableOpacity
+                key={criterion}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                onPress={() => changeSort(criterion)}
+                style={[styles.sortButton, isActive && styles.sortButtonActive]}
+              >
+                <Text
+                  style={[
+                    styles.sortButtonText,
+                    isActive && styles.sortButtonTextActive,
+                  ]}
+                >
+                  {label}
+                </Text>
+                {isActive ? (
+                  <Ionicons name={directionIcon} size={13} color="#fff" />
+                ) : null}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      ) : null}
+
+      {loading ? (
+        <ActivityIndicator size="large" color="#4169e1" style={styles.loader} />
+      ) : solicitudes.length === 0 && !loadError ? (
+        <View style={styles.emptyState}>
+          <Ionicons name="file-tray-outline" size={30} color="#9ca3af" />
+          <Text style={styles.emptyMessage}>No hay solicitudes todavía.</Text>
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.list}
+          style={styles.requestList}
+        >
+          {visibleSolicitudes.map((solicitud) => {
+            const statusStyle =
+              solicitud.estado === "aceptada"
+                ? styles.acceptedStatus
+                : solicitud.estado === "cancelada"
+                  ? styles.cancelledStatus
+                  : styles.pendingStatus;
+
+            return (
+              <View key={solicitud.id} style={styles.row}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ver solicitud de ${solicitud.nombre}`}
+                  onPress={() => setSelectedRequest(solicitud)}
+                  style={styles.rowContent}
+                >
+                  <View style={styles.rowTopLine}>
+                    <Text numberOfLines={1} style={styles.requestName}>
+                      {solicitud.nombre}
+                    </Text>
+                    <Text style={[styles.status, statusStyle]}>
+                      {solicitud.estado}
+                    </Text>
+                  </View>
+                  <Text numberOfLines={1} style={styles.requestTitle}>
+                    {solicitud.titulo}
+                  </Text>
+                  <Text style={styles.date}>
+                    {formatDate(solicitud.fecha_solicitud)}
+                  </Text>
+                </Pressable>
+
+                <View style={styles.rowActions}>
+                  <TouchableOpacity
+                    accessibilityLabel="Aceptar solicitud"
+                    accessibilityRole="button"
+                    disabled={updatingRequest !== null}
+                    onPress={() => void changeEstado(solicitud.id, "aceptada")}
+                    style={[styles.iconAction, styles.acceptIconAction]}
+                  >
+                    {updatingRequest?.id === solicitud.id &&
+                    updatingRequest.estado === "aceptada" ? (
+                      <ActivityIndicator size="small" color="#16875d" />
+                    ) : (
+                      <Ionicons name="checkmark" size={18} color="#16875d" />
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    accessibilityLabel="Cancelar solicitud"
+                    accessibilityRole="button"
+                    disabled={updatingRequest !== null}
+                    onPress={() => void changeEstado(solicitud.id, "cancelada")}
+                    style={[styles.iconAction, styles.cancelIconAction]}
+                  >
+                    {updatingRequest?.id === solicitud.id &&
+                    updatingRequest.estado === "cancelada" ? (
+                      <ActivityIndicator size="small" color="#B4BBC0" />
+                    ) : (
+                      <Ionicons name="close" size={18} color="#B4BBC0" />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+            );
+          })}
+        </ScrollView>
+      )}
+
+      {!loading && solicitudes.length > PAGE_SIZE ? (
+        <View style={styles.pagination}>
+          <TouchableOpacity
+            accessibilityLabel="Página anterior"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: visiblePage === 0 }}
+            disabled={visiblePage === 0}
+            onPress={() => setCurrentPage((page) => Math.max(page - 1, 0))}
+            style={[
+              styles.pageButton,
+              visiblePage === 0 && styles.pageButtonDisabled,
+            ]}
+          >
+            <Ionicons name="chevron-back" size={17} color="#B4BBC0" />
+          </TouchableOpacity>
+          <Text style={styles.pageLabel}>
+            Página {visiblePage + 1} de {totalPages}
+          </Text>
+          <TouchableOpacity
+            accessibilityLabel="Página siguiente"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: visiblePage >= totalPages - 1 }}
+            disabled={visiblePage >= totalPages - 1}
+            onPress={() =>
+              setCurrentPage((page) => Math.min(page + 1, totalPages - 1))
+            }
+            style={[
+              styles.pageButton,
+              visiblePage >= totalPages - 1 && styles.pageButtonDisabled,
+            ]}
+          >
+            <Ionicons name="chevron-forward" size={17} color="#B4BBC0" />
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setSelectedRequest(null)}
+        transparent
+        visible={selectedRequest !== null}
+      >
+        <Pressable
+          onPress={() => setSelectedRequest(null)}
+          style={styles.modalBackdrop}
+        >
+          <Pressable
+            onPress={(event) => event.stopPropagation()}
+            style={styles.detailCard}
+          >
+            {selectedRequest ? (
+              <>
+                <View style={styles.detailHeader}>
+                  <Text style={styles.detailEyebrow}>DETALLE DE SOLICITUD</Text>
+                  <TouchableOpacity
+                    accessibilityLabel="Cerrar detalle"
+                    accessibilityRole="button"
+                    onPress={() => setSelectedRequest(null)}
+                    style={styles.closeButton}
+                  >
+                    <Ionicons name="close" size={22} color="#B4BBC0" />
+                  </TouchableOpacity>
+                </View>
+                <Text style={styles.detailName}>{selectedRequest.nombre}</Text>
+                <Text style={styles.detailTitle}>{selectedRequest.titulo}</Text>
+                <View style={styles.detailDivider} />
+                <Text style={styles.detailLabel}>Descripción</Text>
+                <Text style={styles.detailDescription}>
+                  {selectedRequest.descripcion}
+                </Text>
+                <Text style={styles.detailLabel}>Correo de contacto</Text>
+                <Text style={styles.detailDate}>
+                  {selectedRequest.contacto || "No indicado"}
+                </Text>
+                <Text style={styles.detailLabel}>Fecha de solicitud</Text>
+                <Text style={styles.detailDate}>
+                  {formatDate(selectedRequest.fecha_solicitud)}
+                </Text>
+                <Text style={styles.detailLabel}>Estado</Text>
+                <Text
+                  style={[
+                    styles.status,
+                    styles.detailStatus,
+                    selectedRequest.estado === "aceptada"
+                      ? styles.acceptedStatus
+                      : selectedRequest.estado === "cancelada"
+                        ? styles.cancelledStatus
+                        : styles.pendingStatus,
+                  ]}
+                >
+                  {selectedRequest.estado}
+                </Text>
+                <View style={styles.detailActions}>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    disabled={updatingRequest !== null}
+                    onPress={() =>
+                      void changeEstado(selectedRequest.id, "aceptada")
+                    }
+                    style={styles.detailAcceptButton}
+                  >
+                    {updatingRequest?.id === selectedRequest.id &&
+                    updatingRequest.estado === "aceptada" ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <Text style={styles.detailAcceptText}>Aceptar</Text>
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    disabled={updatingRequest !== null}
+                    onPress={() =>
+                      void changeEstado(selectedRequest.id, "cancelada")
+                    }
+                    style={styles.detailCancelButton}
+                  >
+                    {updatingRequest?.id === selectedRequest.id &&
+                    updatingRequest.estado === "cancelada" ? (
+                      <ActivityIndicator size="small" color="#4b5563" />
+                    ) : (
+                      <Text style={styles.detailCancelText}>Cancelar</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </>
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    padding: 16,
+  container: { flex: 1, backgroundColor: "#151718", paddingTop: 56 },
+  header: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 22,
+    paddingBottom: 20,
   },
-  label: {
-    fontWeight: '700',
-    marginBottom: 4,
-    marginTop: 12,
-    color: '#ffffffff',
+  eyebrow: {
+    color: "#9BA1A6",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.3,
+    marginBottom: 6,
   },
-  input: {
+  title: { color: "#ECEDEE", fontSize: 25, fontWeight: "700" },
+  logoutButton: {
+    alignItems: "center",
+    backgroundColor: "#202426",
+    borderColor: "#34393c",
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    color: '#8a8a8aff',
+    height: 42,
+    justifyContent: "center",
+    width: 42,
   },
-  categoriesContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 16,
-    gap: 8,
+  metrics: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 26,
+    paddingHorizontal: 20,
   },
-  categoryTag: {
+  metricCard: {
+    backgroundColor: "#202426",
+    borderColor: "#34393c",
+    borderRadius: 14,
+    borderWidth: 1,
+    flex: 1,
+    minHeight: 120,
+    padding: 15,
+  },
+  metricIcon: {
+    alignItems: "center",
+    borderRadius: 9,
+    height: 34,
+    justifyContent: "center",
+    width: 34,
+  },
+  usersIcon: { backgroundColor: "#292c3b" },
+  eventsIcon: { backgroundColor: "#20342b" },
+  metricValue: {
+    color: "#ECEDEE",
+    fontSize: 25,
+    fontWeight: "700",
+    marginTop: 10,
+  },
+  metricLabel: { color: "#9BA1A6", fontSize: 12, marginTop: 2 },
+  sectionHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 10,
+    paddingHorizontal: 22,
+  },
+  sectionTitle: { color: "#ECEDEE", fontSize: 18, fontWeight: "700" },
+  sectionSubtitle: { color: "#9BA1A6", fontSize: 12, marginTop: 3 },
+  refreshButton: {
+    alignItems: "center",
+    backgroundColor: "#202426",
+    borderColor: "#34393c",
+    borderRadius: 10,
+    borderWidth: 1,
+    height: 38,
+    justifyContent: "center",
+    width: 38,
+  },
+  error: { color: "#ff8c8c", marginHorizontal: 22, marginBottom: 10 },
+  statsError: {
+    color: "#e5c477",
+    fontSize: 12,
+    marginHorizontal: 22,
+    marginBottom: 10,
+  },
+  loader: { marginTop: 30 },
+  sortControls: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 7,
+    marginBottom: 10,
+    paddingHorizontal: 22,
+  },
+  sortLabel: { color: "#9BA1A6", fontSize: 11, marginRight: 2 },
+  sortButton: {
+    alignItems: "center",
+    backgroundColor: "#202426",
+    borderColor: "#34393c",
+    borderRadius: 8,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 20,
+  },
+  sortButtonActive: { backgroundColor: "#3a4147", borderColor: "#3a4147" },
+  sortButtonText: { color: "#B4BBC0", fontSize: 11, fontWeight: "600" },
+  sortButtonTextActive: { color: "#fff" },
+  emptyState: { alignItems: "center", gap: 10, marginTop: 44 },
+  emptyMessage: { color: "#9BA1A6", fontSize: 14, textAlign: "center" },
+  list: { gap: 8, paddingBottom: 32, paddingHorizontal: 16 },
+  requestList: { flex: 1 },
+  pagination: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 16,
+    paddingBottom: 12,
+    paddingTop: 8,
+  },
+  pageButton: {
+    alignItems: "center",
+    backgroundColor: "#202426",
+    borderColor: "#34393c",
+    borderRadius: 9,
     borderWidth: 1,
-    fontSize: 14,
-    userSelect: 'none',
+    height: 34,
+    justifyContent: "center",
+    width: 36,
   },
-  categorySelected: {
-    backgroundColor: '#007AFF',
-    color: 'white',
-    borderColor: '#007AFF',
+  pageButtonDisabled: { opacity: 0.4 },
+  pageLabel: { color: "#B4BBC0", fontSize: 12, fontWeight: "600" },
+  row: {
+    alignItems: "center",
+    backgroundColor: "#202426",
+    borderColor: "#34393c",
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: "row",
+    minHeight: 82,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
   },
-  categoryUnselected: {
-    backgroundColor: 'white',
-    color: '#007AFF',
-    borderColor: '#007AFF',
+  rowContent: { flex: 1, justifyContent: "center", paddingRight: 8 },
+  rowTopLine: { alignItems: "center", flexDirection: "row", gap: 8 },
+  requestName: { color: "#ECEDEE", flex: 1, fontSize: 14, fontWeight: "600" },
+  requestTitle: { color: "#B4BBC0", fontSize: 12, marginTop: 3 },
+  status: {
+    alignSelf: "flex-start",
+    borderRadius: 10,
+    fontSize: 10,
+    fontWeight: "600",
+    overflow: "hidden",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    textTransform: "capitalize",
   },
+  pendingStatus: { backgroundColor: "#3b3321", color: "#e5c477" },
+  acceptedStatus: { backgroundColor: "#20382b", color: "#8bd5a8" },
+  cancelledStatus: { backgroundColor: "#3b2729", color: "#f09a9a" },
+  date: { color: "#9BA1A6", fontSize: 11, marginTop: 5 },
+  rowActions: { flexDirection: "row", gap: 6 },
+  iconAction: {
+    alignItems: "center",
+    borderRadius: 9,
+    height: 34,
+    justifyContent: "center",
+    width: 34,
+  },
+  acceptIconAction: { backgroundColor: "#20382b" },
+  cancelIconAction: { backgroundColor: "#303538" },
+  detailStatus: { marginTop: 7 },
+  modalBackdrop: {
+    alignItems: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.72)",
+    flex: 1,
+    justifyContent: "center",
+    padding: 22,
+  },
+  detailCard: {
+    backgroundColor: "#202426",
+    borderColor: "#34393c",
+    borderWidth: 1,
+    borderRadius: 18,
+    maxWidth: 480,
+    padding: 22,
+    width: "100%",
+  },
+  detailHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  detailEyebrow: {
+    color: "#9BA1A6",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1,
+  },
+  closeButton: {
+    alignItems: "center",
+    backgroundColor: "#303538",
+    borderRadius: 16,
+    height: 32,
+    justifyContent: "center",
+    width: 32,
+  },
+  detailName: {
+    color: "#ECEDEE",
+    fontSize: 22,
+    fontWeight: "700",
+    marginTop: 18,
+  },
+  detailTitle: { color: "#B4BBC0", fontSize: 15, marginTop: 4 },
+  detailDivider: { backgroundColor: "#34393c", height: 1, marginVertical: 18 },
+  detailLabel: {
+    color: "#9BA1A6",
+    fontSize: 11,
+    fontWeight: "600",
+    marginTop: 14,
+    textTransform: "uppercase",
+  },
+  detailDescription: {
+    color: "#D1D5D8",
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 6,
+  },
+  detailDate: { color: "#D1D5D8", fontSize: 14, marginTop: 6 },
+  detailActions: { flexDirection: "row", gap: 10, marginTop: 24 },
+  detailAcceptButton: {
+    alignItems: "center",
+    backgroundColor: "#3a4147",
+    borderRadius: 9,
+    flex: 1,
+    justifyContent: "center",
+    minHeight: 42,
+  },
+  detailAcceptText: { color: "#fff", fontSize: 14, fontWeight: "600" },
+  detailCancelButton: {
+    alignItems: "center",
+    backgroundColor: "#303538",
+    borderRadius: 9,
+    flex: 1,
+    justifyContent: "center",
+    minHeight: 42,
+  },
+  detailCancelText: { color: "#D1D5D8", fontSize: 14, fontWeight: "600" },
 });

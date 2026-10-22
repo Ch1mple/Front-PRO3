@@ -1,17 +1,21 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { getEventsByUserUid, getUserByUserUid } from "@/services/apiService";
+import {
+  getEventsByUserUid,
+  getUserByUserUid,
+  postSolicitud,
+} from "@/services/apiService";
 import { useNavigation } from "@react-navigation/native";
 import React, { useState } from "react";
 
 import CreateEvent from "@/components/CreateEvent";
+import AdminPanel from "./AdminPanel";
 import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   Image,
-  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -28,36 +32,49 @@ export default function ProfileScreen() {
   const [userUid, setUserUid] = useState("");
   const [enteredUid, setEnteredUid] = useState("");
   const [loginError, setLoginError] = useState("");
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const [requestName, setRequestName] = useState("");
+  const [requestContact, setRequestContact] = useState("");
   const [requestTitle, setRequestTitle] = useState("");
   const [requestDescription, setRequestDescription] = useState("");
   const [requestError, setRequestError] = useState("");
+  const [submittingRequest, setSubmittingRequest] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigation = useNavigation();
 
   const handleAccountRequest = async () => {
+    const name = requestName.trim();
+    const contact = requestContact.trim();
     const title = requestTitle.trim();
     const description = requestDescription.trim();
-    if (!title || !description) {
-      setRequestError("Completa el título y la descripción de la solicitud.");
+    if (!name || !contact || !title || !description) {
+      setRequestError("Completa el nombre, el correo, el título y la descripción de la solicitud.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
+      setRequestError("Introduce un correo electrónico válido.");
       return;
     }
 
     setRequestError("");
-    const subject = `Solicitud de cuenta: ${title}`;
-    const body = `Título: ${title}\n\nDescripción:\n${description}`;
-    const mailtoUrl = `mailto:jorivero@uoc.edu?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
     try {
-      await Linking.openURL(mailtoUrl);
-      Alert.alert(
-        "Solicitud preparada",
-        "Se ha abierto tu aplicación de correo con la solicitud. Revisa y envía el mensaje para pedir tu cuenta.",
-      );
+      setSubmittingRequest(true);
+      await postSolicitud({
+        nombre: name,
+        contacto: contact,
+        titulo: title,
+        descripcion: description,
+      });
+      setRequestName("");
+      setRequestContact("");
+      setRequestTitle("");
+      setRequestDescription("");
+      Alert.alert("Solicitud enviada", "Tu solicitud se ha guardado correctamente.");
     } catch (error) {
-      console.error("Failed to open email app:", error);
-      setRequestError(
-        "No se pudo abrir la aplicación de correo. Comprueba que tienes una configurada e inténtalo de nuevo.",
-      );
+      console.error("Failed to submit account request:", error);
+      setRequestError("No se pudo guardar la solicitud. Comprueba la conexión e inténtalo de nuevo.");
+    } finally {
+      setSubmittingRequest(false);
     }
   };
 
@@ -71,6 +88,11 @@ export default function ProfileScreen() {
     try {
       setLoginError("");
       setLoading(true);
+
+      if (uid.toLowerCase() === "admin") {
+        setShowAdminPanel(true);
+        return;
+      }
 
       const userData = await getUserByUserUid(uid);
       if (!userData) {
@@ -97,6 +119,10 @@ export default function ProfileScreen() {
       setLoading(false);
     }
   };
+
+  if (showAdminPanel) {
+    return <AdminPanel onLogout={() => setShowAdminPanel(false)} />;
+  }
 
   if (showCreateEvent) {
     return (
@@ -204,13 +230,33 @@ export default function ProfileScreen() {
                 <ThemedText type="subtitle">Solicita una cuenta</ThemedText>
               </View>
               <Text style={styles.loginDescription}>
-                ¿Todavía no tienes cuenta? Envíanos una solicitud y nos
-                pondremos en contacto contigo.
+                ¿Todavía no tienes cuenta? Envíanos una solicitud y la
+                revisaremos desde el panel de administración.
               </Text>
+              <TextInput
+                accessibilityLabel="Nombre para la cuenta"
+                onChangeText={setRequestName}
+                placeholder="Nombre para la cuenta"
+                returnKeyType="next"
+                style={styles.loginInput}
+                value={requestName}
+              />
+              <TextInput
+                accessibilityLabel="Correo electrónico de contacto"
+                autoCapitalize="none"
+                autoComplete="email"
+                autoCorrect={false}
+                keyboardType="email-address"
+                onChangeText={setRequestContact}
+                placeholder="Correo electrónico de contacto"
+                returnKeyType="next"
+                style={styles.loginInput}
+                value={requestContact}
+              />
               <TextInput
                 accessibilityLabel="Título de la solicitud"
                 onChangeText={setRequestTitle}
-                placeholder="Título"
+                placeholder="Tipo de cuenta"
                 returnKeyType="next"
                 style={styles.loginInput}
                 value={requestTitle}
@@ -229,14 +275,21 @@ export default function ProfileScreen() {
               ) : null}
               <TouchableOpacity
                 accessibilityRole="button"
+                disabled={submittingRequest}
                 onPress={handleAccountRequest}
-                style={styles.loginButton}
+                style={[
+                  styles.loginButton,
+                  submittingRequest && styles.loginButtonDisabled,
+                ]}
               >
-                <Text style={styles.loginButtonText}>Enviar solicitud</Text>
+                {submittingRequest ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.loginButtonText}>Enviar solicitud</Text>
+                )}
               </TouchableOpacity>
               <Text style={styles.requestFootnote}>
-                Se abrirá tu aplicación de correo para que revises y envíes el
-                mensaje.
+                La solicitud se guardará para que podamos revisarla.
               </Text>
             </View>
           )}

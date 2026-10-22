@@ -29,6 +29,15 @@ export const getAllUsers = async () => {
   }
 }
 
+export const postUser = async (userData) => {
+  try {
+    const response = await axios.post(`${API_BASE_URL}/users`, userData)
+    return response.data
+  } catch (error) {
+    throw new Error(error.message)
+  }
+}
+
 export const getAllMovies = async () => {
   try {
     const response = await axios.get(`${API_BASE_URL}/movies`)
@@ -81,6 +90,33 @@ export const getEventsByUserUid = async (userUid) => {
   } catch (error) {
     throw new Error(error.message)
   } 
+}
+
+export const getSolicitudes = async () => {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/solicitudes`)
+    return response.data
+  } catch (error) {
+    throw new Error(error.message)
+  }
+}
+
+export const postSolicitud = async (solicitudData) => {
+  try {
+    const response = await axios.post(`${API_BASE_URL}/solicitudes`, solicitudData)
+    return response.data
+  } catch (error) {
+    throw new Error(error.message)
+  }
+}
+
+export const updateSolicitudEstado = async (id, estado) => {
+  try {
+    const response = await axios.patch(`${API_BASE_URL}/solicitudes/${id}/estado`, { estado })
+    return response.data
+  } catch (error) {
+    throw new Error(error.message)
+  }
 }
 
 export const getEventById = async (eventId) => {
