@@ -23,7 +23,6 @@ type Solicitud = {
   id: number;
   nombre: string;
   contacto?: string;
-  titulo: string;
   descripcion: string;
   fecha_solicitud: string;
   estado: "pendiente" | "aceptada" | "cancelada" | string;
@@ -369,9 +368,6 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                       {solicitud.estado}
                     </Text>
                   </View>
-                  <Text numberOfLines={1} style={styles.requestTitle}>
-                    {solicitud.titulo}
-                  </Text>
                   <Text style={styles.date}>
                     {formatDate(solicitud.fecha_solicitud)}
                   </Text>
@@ -477,7 +473,6 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.detailName}>{selectedRequest.nombre}</Text>
-                <Text style={styles.detailTitle}>{selectedRequest.titulo}</Text>
                 <View style={styles.detailDivider} />
                 <Text style={styles.detailLabel}>Descripción</Text>
                 <Text style={styles.detailDescription}>
@@ -691,7 +686,6 @@ const styles = StyleSheet.create({
   rowContent: { flex: 1, justifyContent: "center", paddingRight: 8 },
   rowTopLine: { alignItems: "center", flexDirection: "row", gap: 8 },
   requestName: { color: "#ECEDEE", flex: 1, fontSize: 14, fontWeight: "600" },
-  requestTitle: { color: "#B4BBC0", fontSize: 12, marginTop: 3 },
   status: {
     alignSelf: "flex-start",
     borderRadius: 10,
@@ -758,7 +752,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginTop: 18,
   },
-  detailTitle: { color: "#B4BBC0", fontSize: 15, marginTop: 4 },
   detailDivider: { backgroundColor: "#34393c", height: 1, marginVertical: 18 },
   detailLabel: {
     color: "#9BA1A6",

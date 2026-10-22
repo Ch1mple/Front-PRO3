@@ -9,7 +9,6 @@ import { useNavigation } from "@react-navigation/native";
 import React, { useState } from "react";
 
 import CreateEvent from "@/components/CreateEvent";
-import AdminPanel from "./AdminPanel";
 import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
@@ -23,6 +22,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import AdminPanel from "./AdminPanel";
 
 export default function ProfileScreen() {
   const [accessPanel, setAccessPanel] = useState<"login" | "request">("login");
@@ -35,7 +35,6 @@ export default function ProfileScreen() {
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [requestName, setRequestName] = useState("");
   const [requestContact, setRequestContact] = useState("");
-  const [requestTitle, setRequestTitle] = useState("");
   const [requestDescription, setRequestDescription] = useState("");
   const [requestError, setRequestError] = useState("");
   const [submittingRequest, setSubmittingRequest] = useState(false);
@@ -45,10 +44,11 @@ export default function ProfileScreen() {
   const handleAccountRequest = async () => {
     const name = requestName.trim();
     const contact = requestContact.trim();
-    const title = requestTitle.trim();
     const description = requestDescription.trim();
-    if (!name || !contact || !title || !description) {
-      setRequestError("Completa el nombre, el correo, el título y la descripción de la solicitud.");
+    if (!name || !contact || !description) {
+      setRequestError(
+        "Completa el nombre, el correo y la descripción de la solicitud.",
+      );
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
@@ -62,17 +62,20 @@ export default function ProfileScreen() {
       await postSolicitud({
         nombre: name,
         contacto: contact,
-        titulo: title,
         descripcion: description,
       });
       setRequestName("");
       setRequestContact("");
-      setRequestTitle("");
       setRequestDescription("");
-      Alert.alert("Solicitud enviada", "Tu solicitud se ha guardado correctamente.");
+      Alert.alert(
+        "Solicitud enviada",
+        "Tu solicitud se ha guardado correctamente.",
+      );
     } catch (error) {
       console.error("Failed to submit account request:", error);
-      setRequestError("No se pudo guardar la solicitud. Comprueba la conexión e inténtalo de nuevo.");
+      setRequestError(
+        "No se pudo guardar la solicitud. Comprueba la conexión e inténtalo de nuevo.",
+      );
     } finally {
       setSubmittingRequest(false);
     }
@@ -252,14 +255,6 @@ export default function ProfileScreen() {
                 returnKeyType="next"
                 style={styles.loginInput}
                 value={requestContact}
-              />
-              <TextInput
-                accessibilityLabel="Título de la solicitud"
-                onChangeText={setRequestTitle}
-                placeholder="Tipo de cuenta"
-                returnKeyType="next"
-                style={styles.loginInput}
-                value={requestTitle}
               />
               <TextInput
                 accessibilityLabel="Descripción de la solicitud"
