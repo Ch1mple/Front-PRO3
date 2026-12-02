@@ -471,9 +471,16 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
   titleContainer: { flexDirection: "row", gap: 8 },
-  eventsGrid: { paddingHorizontal: 16, paddingBottom: 40 },
+  eventsGrid: {
+    alignSelf: "center",
+    maxWidth: 1120,
+    paddingHorizontal: 16,
+    paddingBottom: 40,
+    width: "100%",
+  },
   eventCard: {
     flex: 1,
+    maxWidth: 520,
     margin: 8,
     backgroundColor: "#d7fbfdf3",
     borderRadius: 8,
@@ -483,9 +490,11 @@ const styles = StyleSheet.create({
   },
   eventImage: {
     width: "100%",
+    maxWidth: 500,
     height: 220,
     marginBottom: 8,
     borderRadius: 0,
+    alignSelf: "center",
   },
   eventTitle: {
     fontSize: 14,

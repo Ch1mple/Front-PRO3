@@ -190,10 +190,13 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   card: {
+    alignSelf: 'center',
     backgroundColor: '#fff',
     borderRadius: 12,
     overflow: 'hidden',
     marginBottom: 16,
+    maxWidth: 900,
+    width: '100%',
     shadowColor: '#000',
     shadowOpacity: 0.1,
     shadowRadius: 6,

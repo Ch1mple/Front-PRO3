@@ -58,7 +58,7 @@ export default function FullEventScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
-  content: { padding: 16 },
+  content: { alignSelf: 'center', maxWidth: 900, padding: 16, width: '100%' },
   image: { width: '100%', height: 200, borderRadius: 8, marginBottom: 12 },
   meta: { color: '#9b9b9bff', marginBottom: 12 },
   description: { fontSize: 15, color: '#ffffffff' },
