@@ -1,3 +1,5 @@
+import { themed, tint, useThemeMode } from '@/constants/theme';
+import { BackButton } from '@/components/BackButton';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import EventMap from '@/components/EventMap';
@@ -9,6 +11,7 @@ import { ActivityIndicator, Image, ScrollView, StyleSheet, Text } from 'react-na
 // Vista detallada de un evento con imagen, título, fecha, ubicación y descripción
 
 export default function FullEventScreen() {
+  useThemeMode();
   const { eventId } = useLocalSearchParams();
   const [event, setEvent] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -39,8 +42,9 @@ export default function FullEventScreen() {
   if (!event) {
     return (
       <ThemedView style={styles.container}>
-        <ThemedText type="title">Event not found</ThemedText>
-        <Text>ID: {String(eventId)}</Text>
+        <ThemedText type="title">No encontramos este evento</ThemedText>
+        <Text style={{ color: tint('#14232B') }}>Puede que se haya borrado.</Text>
+<BackButton />
       </ThemedView>
     );
   }
@@ -48,9 +52,10 @@ export default function FullEventScreen() {
   return (
     <ThemedView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.content}>
+<BackButton />
         <Image source={{ uri: event.poster || 'https://via.placeholder.com/600x300' }} style={styles.image} />
         <ThemedText type="title">{event.title}</ThemedText>
-        <Text style={styles.meta}>{event.date} — {event.location}</Text>
+        <Text style={styles.meta}>{new Date(event.date).toLocaleDateString('es-ES', { dateStyle: 'full', timeZone: 'UTC' })}, {event.location}</Text>
         <Text style={styles.description}>{event.description}</Text>
         <ThemedText type="subtitle" style={styles.mapHeading}>Ubicación</ThemedText>
         <EventMap
@@ -64,11 +69,11 @@ export default function FullEventScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   content: { alignSelf: 'center', maxWidth: 900, padding: 16, width: '100%' },
-  image: { width: '100%', height: 200, borderRadius: 8, marginBottom: 12 },
-  meta: { color: '#9b9b9bff', marginBottom: 12 },
-  description: { fontSize: 15, color: '#ffffffff' },
+  image: { width: '100%', aspectRatio: 16 / 9, borderRadius: 8, marginBottom: 12 },
+  meta: { color: '#5A6B74', marginBottom: 12 },
+  description: { fontSize: 15, lineHeight: 24, color: '#33454F' },
   mapHeading: { marginTop: 20, marginBottom: 10 },
 });

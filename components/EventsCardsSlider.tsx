@@ -1,10 +1,12 @@
+import { themed, useThemeMode } from '@/constants/theme';
 import { useNavigation } from '@react-navigation/native';
 import { Image } from 'expo-image';
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 // slider de eventos destacados (hot en el servidor)
 const HotEventCard = ({ event }) => {
+  useThemeMode();
   const navigation = useNavigation();
   return (
     <TouchableOpacity onPress={() => navigation.navigate('FullEvent', { eventId: event.id })}>
@@ -19,65 +21,41 @@ const HotEventCard = ({ event }) => {
 };
 // Componente principal del slider de eventos
 export default function EventsCardsSlider({ events }) {
+  useThemeMode();
   const hotEvents = Array.isArray(events) ? events.filter(e => e.label === 'hot') : [];
-  const flatListRef = useRef(null);
-  const [currentIndex, setCurrentIndex] = useState(0);
-
-  // auto scroll lateral
-  useEffect(() => {
-    if (!hotEvents.length) return;
-    const interval = setInterval(() => {
-      setCurrentIndex(prev => {
-        const nextIndex = prev + 1 >= hotEvents.length ? 0 : prev + 1;
-        flatListRef.current?.scrollToIndex({ index: nextIndex, animated: true });
-        return nextIndex;
-      });
-    }, 3500); // Change slide every 3.5 seconds
-    return () => clearInterval(interval);
-  }, [hotEvents.length]);
-
   if (!hotEvents.length) return null;
 // vista del slider (componente)
   return (
     <View style={styles.container}>
-      <Text style={styles.sliderTitle}>🔥 Top Events</Text>
+      <Text style={styles.sliderTitle}>Destacados</Text>
       <FlatList
-        ref={flatListRef}
         data={hotEvents}
-        keyExtractor={item => item.id}
+        keyExtractor={item => String(item.id)}
         renderItem={({ item }) => <HotEventCard event={item} />}
         horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 8 }}
-        pagingEnabled
-        onMomentumScrollEnd={e => {
-          const index = Math.round(e.nativeEvent.contentOffset.x / 192); // 180 card + 12 margin
-          setCurrentIndex(index);
-        }}
-        getItemLayout={(_, index) => ({
-          length: 192,
-          offset: 192 * index,
-          index,
-        })}
+        contentContainerStyle={{ paddingBottom: 8 }}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed({
   container: {
     marginBottom: 16,
     marginTop: 16,
-    paddingHorizontal: 16, 
+    paddingHorizontal: 16,
+    width: '100%',
+    maxWidth: 1200,
+    alignSelf: 'center',
   },
   sliderTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 8,
-    color: '#fdb7b7ff',
+    color: '#14232B',
   },
   card: {
-    width: 180,
+    width: 280,
     marginRight: 12,
     backgroundColor: '#fff',
     borderRadius: 12,
@@ -86,7 +64,7 @@ const styles = StyleSheet.create({
   },
   poster: {
     width: '100%',
-    height: 100,
+    height: 158,
     borderTopLeftRadius: 12,
     borderTopRightRadius: 12,
   },

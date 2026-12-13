@@ -1,3 +1,4 @@
+import { themed, useThemeMode } from '@/constants/theme';
 import { addMovie, getUserByUserUid } from '@/services/apiService';
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -16,6 +17,7 @@ type Movie = {
 const userUid = 'aB1FNMJV5OOOex6jhLJADZJ6VKF3';
 
 export function MovieCard({ movie }: { movie: Movie }) {
+  useThemeMode();
   const [isInList, setIsInList] = useState(false);
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export function MovieCard({ movie }: { movie: Movie }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed({
   card: {
     flexDirection: 'row',
     marginVertical: 8,

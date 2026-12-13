@@ -1,3 +1,4 @@
+import { themed, tint, useThemeMode } from '@/constants/theme';
 import { createElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export default function EventMap({ latitude, longitude, location, title }: Props) {
+  useThemeMode();
   const coordinates =
     typeof latitude === 'number' &&
     typeof longitude === 'number' &&
@@ -41,7 +43,7 @@ export default function EventMap({ latitude, longitude, location, title }: Props
             display: 'inline-block',
             marginTop: 10,
             padding: '8px 0',
-            color: '#1683d8',
+            color: tint('#1683d8'),
             fontWeight: 700,
             textDecoration: 'none',
           },
@@ -52,7 +54,7 @@ export default function EventMap({ latitude, longitude, location, title }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed({
   container: {
     marginBottom: 20,
   },

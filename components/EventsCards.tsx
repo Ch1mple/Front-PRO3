@@ -1,3 +1,4 @@
+import { themed, tint, useThemeMode } from '@/constants/theme';
 import { useNavigation } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
@@ -5,10 +6,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 const FILTERS = [
-  { key: 'all', label: 'All' },
-  { key: 'date', label: 'Order by Date' },
-  { key: 'free', label: 'Free' },
-  { key: 'distance', label: 'Distance' },
+  { key: 'all', label: 'Todos' },
+  { key: 'date', label: 'Por fecha' },
+  { key: 'free', label: 'Gratis' },
+  { key: 'distance', label: 'Cercanía' },
 ];
 
 // formula para calcular la distancia entre dos puntos geográficos
@@ -34,10 +35,11 @@ function getDistance(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 // Tarjeta de evento
-const EventCard = ({ event, distance }) => {
+const EventCard = ({ event, distance, width }) => {
+  useThemeMode();
   const navigation = useNavigation();
   return (
-    <TouchableOpacity onPress={() => navigation.navigate('FullEvent', { eventId: event.id })}>
+    <TouchableOpacity accessibilityRole="link" style={{ width }} onPress={() => navigation.navigate('FullEvent', { eventId: event.id })}>
       <View style={styles.card}>
         <Image
           source={{ uri: event.poster }}
@@ -45,12 +47,12 @@ const EventCard = ({ event, distance }) => {
           contentFit="cover"
         />
         <View style={styles.cardContent}>
-          <Text style={styles.title}>{event.title}</Text>
-          <Text style={styles.date}>{event.date ? new Date(event.date).toDateString() : ''}</Text>
+          <Text style={styles.title} numberOfLines={2}>{event.title}</Text>
+          <Text style={styles.date}>{event.date ? new Date(event.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }) : ''}</Text>
           <Text style={styles.location}>{event.location}</Text>
-          <Text style={styles.description}>{event.description}</Text>
+          <Text style={styles.description} numberOfLines={3}>{event.description}</Text>
           <Text style={styles.price}>
-            {event.price === 0 ? 'FREE' : `$${event.price}`}
+            {Number(event.price) === 0 ? 'Gratis' : `${Number(event.price).toLocaleString('es-ES')}\u00a0€`}
           </Text>
           {typeof distance === 'number' && isFinite(distance) && (
             <Text style={styles.distance}>
@@ -64,9 +66,13 @@ const EventCard = ({ event, distance }) => {
 };
 // Componente principal de cards de eventos con filtros
 export default function EventCards({ events }) {
+  useThemeMode();
   const [filter, setFilter] = useState('all');
   const [userLocation, setUserLocation] = useState(null);
   const [locationError, setLocationError] = useState('');
+  const [gridWidth, setGridWidth] = useState(0);
+  const columns = gridWidth >= 960 ? 3 : gridWidth >= 620 ? 2 : 1;
+  const cardWidth = gridWidth ? Math.floor((gridWidth - 16 * (columns - 1)) / columns) : '100%';
 
   // localización del usuario para filtro por distancia
   useEffect(() => {
@@ -74,8 +80,8 @@ export default function EventCards({ events }) {
       (async () => {
         let { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') {
-          setLocationError('Permission to access location was denied');
-          Alert.alert('Location Permission', 'Permission to access location was denied');
+          setLocationError('No tenemos permiso para usar tu ubicación.');
+          Alert.alert('Permiso de ubicación', 'No tenemos permiso para usar tu ubicación.');
           return;
         }
         let location = await Location.getCurrentPositionAsync({});
@@ -95,7 +101,7 @@ export default function EventCards({ events }) {
       });
     }
     if (filter === 'free') {
-      return events.filter(e => e.price === 0);
+      return events.filter(e => Number(e.price) === 0);
     }
     if (filter === 'distance' && userLocation) {
       return [...events]
@@ -120,10 +126,12 @@ export default function EventCards({ events }) {
   return (
     <View>
       {/* filtro de botones */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterBar} contentContainerStyle={{paddingHorizontal: 8}}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterBar} contentContainerStyle={{ paddingVertical: 4 }}>
         {FILTERS.map(f => (
           <TouchableOpacity
             key={f.key}
+            accessibilityRole="button"
+            accessibilityState={{ selected: filter === f.key }}
             style={[styles.filterBtn, filter === f.key && styles.filterBtnActive]}
             onPress={() => setFilter(f.key)}
           >
@@ -135,16 +143,17 @@ export default function EventCards({ events }) {
       </ScrollView>
       {/* Events List */}
       {filter === 'distance' && !userLocation && !locationError && (
-        <Text style={{ textAlign: 'center', marginTop: 16, color: '#888' }}>Getting your location...</Text>
+        <Text style={{ textAlign: 'center', marginTop: 16, color: tint('#888') }}>Obteniendo tu ubicación…</Text>
       )}
-      <View style={{ padding: 16 }}>
+      <View style={styles.grid} onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}>
         {filteredEvents.length === 0 ? (
-          <Text style={{ textAlign: 'center', marginTop: 32, color: '#888' }}>
-            No events found.
+          <Text style={{ textAlign: 'center', marginTop: 32, color: tint('#888') }}>
+            No hay eventos con este filtro. Prueba con «Todos».
           </Text>
         ) : filteredEvents.map((item) => (
           <EventCard
             key={item.id}
+            width={cardWidth}
             event={item}
             distance={
               userLocation && item.latitude && item.longitude
@@ -163,7 +172,7 @@ export default function EventCards({ events }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed({
   filterBar: {
     flexDirection: 'row',
     marginBottom: 8,
@@ -177,7 +186,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   filterBtnActive: {
-    backgroundColor: '#388e3c',
+    backgroundColor: '#0B5C6B',
   },
   filterBtnText: {
     color: '#333',
@@ -186,13 +195,19 @@ const styles = StyleSheet.create({
   filterBtnTextActive: {
     color: '#fff',
   },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+    paddingVertical: 12,
+  },
   card: {
-    alignSelf: 'center',
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#DCE3E6',
     backgroundColor: '#fff',
     borderRadius: 12,
     overflow: 'hidden',
-    marginBottom: 16,
-    maxWidth: 900,
     width: '100%',
     shadowColor: '#000',
     shadowOpacity: 0.1,
@@ -202,7 +217,7 @@ const styles = StyleSheet.create({
   },
   poster: {
     width: '100%',
-    height: 180,
+    aspectRatio: 16 / 9,
   },
   cardContent: {
     padding: 12,
@@ -243,12 +258,12 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#388e3c',
+    color: '#0B5C6B',
     marginTop: 4,
   },
   distance: {
     fontSize: 14,
-    color: '#1976d2',
+    color: '#0B5C6B',
     marginTop: 4,
     fontWeight: 'bold',
   },

@@ -1,3 +1,4 @@
+import { themed, useThemeMode } from '@/constants/theme';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
@@ -33,6 +34,7 @@ export function DateRangeCalendar({
   minMonth,
   maxMonth,
 }: Props) {
+  useThemeMode();
   const [month, setMonth] = useState(() => {
     const date = from ?? new Date();
     return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -123,7 +125,7 @@ export function DateRangeCalendar({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed({
   calendar: {
     marginTop: 12,
     padding: 10,
@@ -146,7 +148,7 @@ const styles = StyleSheet.create({
   monthArrow: {
     fontSize: 28,
     paddingHorizontal: 10,
-    color: '#388e3c',
+    color: '#0B5C6B',
   },
   disabledArrow: {
     color: '#c7c7c7',
@@ -179,7 +181,7 @@ const styles = StyleSheet.create({
   },
   selected: {
     borderWidth: 2,
-    borderColor: '#1e6f32',
+    borderColor: '#0B5C6B',
   },
   disabledDay: {
     opacity: 0.65,

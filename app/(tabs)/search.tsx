@@ -1,3 +1,4 @@
+import { themed, useThemeMode } from '@/constants/theme';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -31,6 +32,7 @@ const formatDisplayDate = (date: Date | null) =>
   date ? date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Elegir fecha';
 
 export default function SearchScreen() {
+  useThemeMode();
   const [events, setEvents] = useState<any[]>([]);
   const [municipalities, setMunicipalities] = useState<Municipality[]>([]);
   const [selectedMunicipality, setSelectedMunicipality] = useState<Municipality | null>(null);
@@ -126,11 +128,12 @@ export default function SearchScreen() {
       setError('Selecciona un municipio o usa tu ubicación.');
       return;
     }
-    if (!from || !to) {
-      setError('Selecciona las fechas de inicio y fin en el calendario.');
+    const end = to ?? from;
+    if (!from || !end) {
+      setError('Selecciona al menos un día en el calendario.');
       return;
     }
-    const dayCount = Math.round((Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) -
+    const dayCount = Math.round((Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
       Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) / 86400000) + 1;
     if (dayCount > 400) {
       setError('El rango máximo permitido es de 400 días.');
@@ -141,7 +144,7 @@ export default function SearchScreen() {
     if (!point) return;
     const params: Record<string, string | number> = {
       from: formatDate(from),
-      to: formatDate(to),
+      to: formatDate(end),
       lat: point.latitude,
       lng: point.longitude,
       sort: 'distance',
@@ -276,12 +279,12 @@ export default function SearchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: {
+const styles = themed({
+  page: { width: '100%', maxWidth: 1200, alignSelf: 'center', 
     padding: 16,
     paddingBottom: 40,
   },
-  searchCard: {
+  searchCard: { width: '100%', maxWidth: 640, alignSelf: 'center', 
     padding: 18,
     borderRadius: 18,
     backgroundColor: '#fff',
@@ -329,11 +332,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   activeText: {
-    color: '#27843b',
+    color: '#0B5C6B',
     fontWeight: '700',
   },
   locationCaption: {
-    color: '#27843b',
+    color: '#0B5C6B',
     marginTop: 5,
     fontSize: 12,
   },
@@ -378,7 +381,7 @@ const styles = StyleSheet.create({
   monthArrow: {
     fontSize: 28,
     paddingHorizontal: 10,
-    color: '#388e3c',
+    color: '#0B5C6B',
   },
   calendarGrid: {
     flexDirection: 'row',
@@ -402,7 +405,7 @@ const styles = StyleSheet.create({
     color: '#bbb',
   },
   selectedDay: {
-    backgroundColor: '#388e3c',
+    backgroundColor: '#0B5C6B',
   },
   selectedDayText: {
     color: '#fff',
@@ -424,7 +427,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   radiusValue: {
-    color: '#388e3c',
+    color: '#0B5C6B',
     fontWeight: '700',
   },
   sliderTouchArea: {
@@ -440,7 +443,7 @@ const styles = StyleSheet.create({
   sliderProgress: {
     height: 6,
     borderRadius: 4,
-    backgroundColor: '#388e3c',
+    backgroundColor: '#0B5C6B',
   },
   sliderThumb: {
     position: 'absolute',
@@ -448,7 +451,7 @@ const styles = StyleSheet.create({
     height: 24,
     top: 6,
     borderRadius: 12,
-    backgroundColor: '#388e3c',
+    backgroundColor: '#0B5C6B',
     borderWidth: 3,
     borderColor: '#fff',
     elevation: 3,
@@ -466,7 +469,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   searchButton: {
-    backgroundColor: '#388e3c',
+    backgroundColor: '#0B5C6B',
     borderRadius: 10,
     alignItems: 'center',
     paddingVertical: 13,
@@ -487,7 +490,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     backgroundColor: 'rgba(0,0,0,0.4)',
   },
-  modalCard: {
+  modalCard: { width: '100%', maxWidth: 560, alignSelf: 'center', 
     maxHeight: '80%',
     padding: 18,
     backgroundColor: '#fff',
@@ -506,7 +509,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   closeButton: {
-    color: '#388e3c',
+    color: '#0B5C6B',
     fontWeight: '700',
   },
   municipalityOption: {

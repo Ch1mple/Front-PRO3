@@ -1,3 +1,4 @@
+import { themed, tint, useThemeMode } from '@/constants/theme';
 import {
   getAllUsers,
   getEvents,
@@ -11,6 +12,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -43,6 +45,7 @@ const STATUS_ORDER: Record<string, number> = {
 };
 
 export default function AdminPanel({ onLogout }: AdminPanelProps) {
+  useThemeMode();
   const router = useRouter();
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +68,8 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
     id: number;
     estado: "aceptada" | "cancelada";
   } | null>(null);
+
+  const [notice, setNotice] = useState("");
 
   const fetchSolicitudes = useCallback(async () => {
     setLoading(true);
@@ -131,6 +136,10 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
       return;
     }
 
+    if (estado === "cancelada" && Platform.OS === "web" && !window.confirm(`¿Rechazar la solicitud de ${solicitud.nombre}?`)) {
+      return;
+    }
+
     setUpdatingRequest({ id: solicitudId, estado });
     setLoadError("");
     let profileCreatedNow = false;
@@ -141,7 +150,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
       !createdProfileRequestIds.has(solicitudId)
     ) {
       try {
-        await postUser({
+        const created = await postUser({
           nombre: solicitud.nombre,
         });
         setCreatedProfileRequestIds((current) => {
@@ -150,6 +159,9 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
           return updated;
         });
         profileCreatedNow = true;
+        if (created?.user_uid) {
+          setNotice(`Cuenta creada para ${solicitud.nombre}. Envíale su ID: ${created.user_uid}`);
+        }
         void fetchStats();
       } catch (error) {
         console.error(
@@ -248,14 +260,14 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
           onPress={onLogout ?? (() => router.back())}
           style={styles.logoutButton}
         >
-          <Ionicons name="log-out-outline" size={22} color="#007AFF" />
+          <Ionicons name="log-out-outline" size={22} color={tint('#0B5C6B')} />
         </TouchableOpacity>
       </View>
 
       <View style={styles.metrics}>
         <View style={styles.metricCard}>
           <View style={[styles.metricIcon, styles.usersIcon]}>
-            <Ionicons name="people-outline" size={19} color="#4169e1" />
+            <Ionicons name="people-outline" size={19} color={tint('#0B5C6B')} />
           </View>
           <Text style={styles.metricValue}>
             {stats.users?.toLocaleString("es-ES") ?? "—"}
@@ -264,7 +276,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
         </View>
         <View style={styles.metricCard}>
           <View style={[styles.metricIcon, styles.eventsIcon]}>
-            <Ionicons name="calendar-outline" size={19} color="#16875d" />
+            <Ionicons name="calendar-outline" size={19} color={tint('#16875d')} />
           </View>
           <Text style={styles.metricValue}>
             {stats.events?.toLocaleString("es-ES") ?? "—"}
@@ -273,6 +285,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
         </View>
       </View>
 
+      {notice ? <Text selectable accessibilityLiveRegion="polite" style={{ margin: 16, color: tint('#14232B'), fontWeight: "600" }}>{notice}</Text> : null}
       {loadError ? <Text style={styles.error}>{loadError}</Text> : null}
       {statsError ? <Text style={styles.statsError}>{statsError}</Text> : null}
 
@@ -294,7 +307,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
           }}
           style={styles.refreshButton}
         >
-          <Ionicons name="refresh-outline" size={19} color="#B4BBC0" />
+          <Ionicons name="refresh-outline" size={19} color={tint('#4B5563')} />
         </TouchableOpacity>
       </View>
 
@@ -324,7 +337,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                   {label}
                 </Text>
                 {isActive ? (
-                  <Ionicons name={directionIcon} size={13} color="#fff" />
+                  <Ionicons name={directionIcon} size={13} color={tint('#fff')} />
                 ) : null}
               </TouchableOpacity>
             );
@@ -333,10 +346,10 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
       ) : null}
 
       {loading ? (
-        <ActivityIndicator size="large" color="#4169e1" style={styles.loader} />
+        <ActivityIndicator size="large" color={tint('#0B5C6B')} style={styles.loader} />
       ) : solicitudes.length === 0 && !loadError ? (
         <View style={styles.emptyState}>
-          <Ionicons name="file-tray-outline" size={30} color="#9ca3af" />
+          <Ionicons name="file-tray-outline" size={30} color={tint('#9ca3af')} />
           <Text style={styles.emptyMessage}>No hay solicitudes todavía.</Text>
         </View>
       ) : (
@@ -377,19 +390,19 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                   <TouchableOpacity
                     accessibilityLabel="Aceptar solicitud"
                     accessibilityRole="button"
-                    disabled={updatingRequest !== null}
+                    disabled={updatingRequest !== null || solicitud.estado === "aceptada"}
                     onPress={() => void changeEstado(solicitud.id, "aceptada")}
                     style={[styles.iconAction, styles.acceptIconAction]}
                   >
                     {updatingRequest?.id === solicitud.id &&
                     updatingRequest.estado === "aceptada" ? (
-                      <ActivityIndicator size="small" color="#16875d" />
+                      <ActivityIndicator size="small" color={tint('#16875d')} />
                     ) : (
-                      <Ionicons name="checkmark" size={18} color="#16875d" />
+                      <Ionicons name="checkmark" size={18} color={tint('#16875d')} />
                     )}
                   </TouchableOpacity>
                   <TouchableOpacity
-                    accessibilityLabel="Cancelar solicitud"
+                    accessibilityLabel="Rechazar solicitud"
                     accessibilityRole="button"
                     disabled={updatingRequest !== null}
                     onPress={() => void changeEstado(solicitud.id, "cancelada")}
@@ -397,9 +410,9 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                   >
                     {updatingRequest?.id === solicitud.id &&
                     updatingRequest.estado === "cancelada" ? (
-                      <ActivityIndicator size="small" color="#B4BBC0" />
+                      <ActivityIndicator size="small" color={tint('#4B5563')} />
                     ) : (
-                      <Ionicons name="close" size={18} color="#B4BBC0" />
+                      <Ionicons name="close" size={18} color={tint('#4B5563')} />
                     )}
                   </TouchableOpacity>
                 </View>
@@ -422,7 +435,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
               visiblePage === 0 && styles.pageButtonDisabled,
             ]}
           >
-            <Ionicons name="chevron-back" size={17} color="#B4BBC0" />
+            <Ionicons name="chevron-back" size={17} color={tint('#4B5563')} />
           </TouchableOpacity>
           <Text style={styles.pageLabel}>
             Página {visiblePage + 1} de {totalPages}
@@ -440,7 +453,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
               visiblePage >= totalPages - 1 && styles.pageButtonDisabled,
             ]}
           >
-            <Ionicons name="chevron-forward" size={17} color="#B4BBC0" />
+            <Ionicons name="chevron-forward" size={17} color={tint('#4B5563')} />
           </TouchableOpacity>
         </View>
       ) : null}
@@ -469,7 +482,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                     onPress={() => setSelectedRequest(null)}
                     style={styles.closeButton}
                   >
-                    <Ionicons name="close" size={22} color="#B4BBC0" />
+                    <Ionicons name="close" size={22} color={tint('#4B5563')} />
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.detailName}>{selectedRequest.nombre}</Text>
@@ -503,7 +516,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                 <View style={styles.detailActions}>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    disabled={updatingRequest !== null}
+                    disabled={updatingRequest !== null || selectedRequest.estado === "aceptada"}
                     onPress={() =>
                       void changeEstado(selectedRequest.id, "aceptada")
                     }
@@ -511,7 +524,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                   >
                     {updatingRequest?.id === selectedRequest.id &&
                     updatingRequest.estado === "aceptada" ? (
-                      <ActivityIndicator size="small" color="#fff" />
+                      <ActivityIndicator size="small" color={tint('#fff')} />
                     ) : (
                       <Text style={styles.detailAcceptText}>Aceptar</Text>
                     )}
@@ -526,9 +539,9 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                   >
                     {updatingRequest?.id === selectedRequest.id &&
                     updatingRequest.estado === "cancelada" ? (
-                      <ActivityIndicator size="small" color="#4b5563" />
+                      <ActivityIndicator size="small" color={tint('#4b5563')} />
                     ) : (
-                      <Text style={styles.detailCancelText}>Cancelar</Text>
+                      <Text style={styles.detailCancelText}>Rechazar</Text>
                     )}
                   </TouchableOpacity>
                 </View>
@@ -541,8 +554,8 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#151718", paddingTop: 56 },
+const styles = themed({
+  container: { width: '100%', maxWidth: 960, alignSelf: 'center',  flex: 1, backgroundColor: "#F4F6F7", paddingTop: 56 },
   header: {
     alignItems: "center",
     flexDirection: "row",
@@ -551,17 +564,17 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   eyebrow: {
-    color: "#9BA1A6",
+    color: "#5A6B74",
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.3,
     marginBottom: 6,
   },
-  title: { color: "#ECEDEE", fontSize: 25, fontWeight: "700" },
+  title: { color: "#14232B", fontSize: 25, fontWeight: "700" },
   logoutButton: {
     alignItems: "center",
-    backgroundColor: "#202426",
-    borderColor: "#34393c",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#DCE3E6",
     borderRadius: 12,
     borderWidth: 1,
     height: 42,
@@ -575,8 +588,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   metricCard: {
-    backgroundColor: "#202426",
-    borderColor: "#34393c",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#DCE3E6",
     borderRadius: 14,
     borderWidth: 1,
     flex: 1,
@@ -590,15 +603,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: 34,
   },
-  usersIcon: { backgroundColor: "#292c3b" },
-  eventsIcon: { backgroundColor: "#20342b" },
+  usersIcon: { backgroundColor: "#E3F0F2" },
+  eventsIcon: { backgroundColor: "#E3F4EA" },
   metricValue: {
-    color: "#ECEDEE",
+    color: "#14232B",
     fontSize: 25,
     fontWeight: "700",
     marginTop: 10,
   },
-  metricLabel: { color: "#9BA1A6", fontSize: 12, marginTop: 2 },
+  metricLabel: { color: "#5A6B74", fontSize: 12, marginTop: 2 },
   sectionHeader: {
     alignItems: "center",
     flexDirection: "row",
@@ -606,21 +619,21 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     paddingHorizontal: 22,
   },
-  sectionTitle: { color: "#ECEDEE", fontSize: 18, fontWeight: "700" },
-  sectionSubtitle: { color: "#9BA1A6", fontSize: 12, marginTop: 3 },
+  sectionTitle: { color: "#14232B", fontSize: 18, fontWeight: "700" },
+  sectionSubtitle: { color: "#5A6B74", fontSize: 12, marginTop: 3 },
   refreshButton: {
     alignItems: "center",
-    backgroundColor: "#202426",
-    borderColor: "#34393c",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#DCE3E6",
     borderRadius: 10,
     borderWidth: 1,
     height: 38,
     justifyContent: "center",
     width: 38,
   },
-  error: { color: "#ff8c8c", marginHorizontal: 22, marginBottom: 10 },
+  error: { color: "#b42318", marginHorizontal: 22, marginBottom: 10 },
   statsError: {
-    color: "#e5c477",
+    color: "#7A5200",
     fontSize: 12,
     marginHorizontal: 22,
     marginBottom: 10,
@@ -633,11 +646,11 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     paddingHorizontal: 22,
   },
-  sortLabel: { color: "#9BA1A6", fontSize: 11, marginRight: 2 },
+  sortLabel: { color: "#5A6B74", fontSize: 11, marginRight: 2 },
   sortButton: {
     alignItems: "center",
-    backgroundColor: "#202426",
-    borderColor: "#34393c",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#DCE3E6",
     borderRadius: 8,
     borderWidth: 1,
     flexDirection: "row",
@@ -645,11 +658,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  sortButtonActive: { backgroundColor: "#3a4147", borderColor: "#3a4147" },
-  sortButtonText: { color: "#B4BBC0", fontSize: 11, fontWeight: "600" },
+  sortButtonActive: { backgroundColor: "#0B5C6B", borderColor: "#0B5C6B" },
+  sortButtonText: { color: "#4B5563", fontSize: 11, fontWeight: "600" },
   sortButtonTextActive: { color: "#fff" },
   emptyState: { alignItems: "center", gap: 10, marginTop: 44 },
-  emptyMessage: { color: "#9BA1A6", fontSize: 14, textAlign: "center" },
+  emptyMessage: { color: "#5A6B74", fontSize: 14, textAlign: "center" },
   list: { gap: 8, paddingBottom: 32, paddingHorizontal: 16 },
   requestList: { flex: 1 },
   pagination: {
@@ -662,8 +675,8 @@ const styles = StyleSheet.create({
   },
   pageButton: {
     alignItems: "center",
-    backgroundColor: "#202426",
-    borderColor: "#34393c",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#DCE3E6",
     borderRadius: 9,
     borderWidth: 1,
     height: 34,
@@ -671,11 +684,11 @@ const styles = StyleSheet.create({
     width: 36,
   },
   pageButtonDisabled: { opacity: 0.4 },
-  pageLabel: { color: "#B4BBC0", fontSize: 12, fontWeight: "600" },
+  pageLabel: { color: "#4B5563", fontSize: 12, fontWeight: "600" },
   row: {
     alignItems: "center",
-    backgroundColor: "#202426",
-    borderColor: "#34393c",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#DCE3E6",
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: "row",
@@ -685,7 +698,7 @@ const styles = StyleSheet.create({
   },
   rowContent: { flex: 1, justifyContent: "center", paddingRight: 8 },
   rowTopLine: { alignItems: "center", flexDirection: "row", gap: 8 },
-  requestName: { color: "#ECEDEE", flex: 1, fontSize: 14, fontWeight: "600" },
+  requestName: { color: "#14232B", flex: 1, fontSize: 14, fontWeight: "600" },
   status: {
     alignSelf: "flex-start",
     borderRadius: 10,
@@ -696,10 +709,10 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     textTransform: "capitalize",
   },
-  pendingStatus: { backgroundColor: "#3b3321", color: "#e5c477" },
-  acceptedStatus: { backgroundColor: "#20382b", color: "#8bd5a8" },
-  cancelledStatus: { backgroundColor: "#3b2729", color: "#f09a9a" },
-  date: { color: "#9BA1A6", fontSize: 11, marginTop: 5 },
+  pendingStatus: { backgroundColor: "#FFF4D6", color: "#7A5200" },
+  acceptedStatus: { backgroundColor: "#E3F4EA", color: "#146C43" },
+  cancelledStatus: { backgroundColor: "#FDE8E8", color: "#9B1C1C" },
+  date: { color: "#5A6B74", fontSize: 11, marginTop: 5 },
   rowActions: { flexDirection: "row", gap: 6 },
   iconAction: {
     alignItems: "center",
@@ -708,8 +721,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: 34,
   },
-  acceptIconAction: { backgroundColor: "#20382b" },
-  cancelIconAction: { backgroundColor: "#303538" },
+  acceptIconAction: { backgroundColor: "#E3F4EA" },
+  cancelIconAction: { backgroundColor: "#E8EDEF" },
   detailStatus: { marginTop: 7 },
   modalBackdrop: {
     alignItems: "center",
@@ -719,8 +732,8 @@ const styles = StyleSheet.create({
     padding: 22,
   },
   detailCard: {
-    backgroundColor: "#202426",
-    borderColor: "#34393c",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#DCE3E6",
     borderWidth: 1,
     borderRadius: 18,
     maxWidth: 480,
@@ -733,44 +746,44 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   detailEyebrow: {
-    color: "#9BA1A6",
+    color: "#5A6B74",
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1,
   },
   closeButton: {
     alignItems: "center",
-    backgroundColor: "#303538",
+    backgroundColor: "#E8EDEF",
     borderRadius: 16,
     height: 32,
     justifyContent: "center",
     width: 32,
   },
   detailName: {
-    color: "#ECEDEE",
+    color: "#14232B",
     fontSize: 22,
     fontWeight: "700",
     marginTop: 18,
   },
-  detailDivider: { backgroundColor: "#34393c", height: 1, marginVertical: 18 },
+  detailDivider: { backgroundColor: "#DCE3E6", height: 1, marginVertical: 18 },
   detailLabel: {
-    color: "#9BA1A6",
+    color: "#5A6B74",
     fontSize: 11,
     fontWeight: "600",
     marginTop: 14,
     textTransform: "uppercase",
   },
   detailDescription: {
-    color: "#D1D5D8",
+    color: "#33454F",
     fontSize: 15,
     lineHeight: 22,
     marginTop: 6,
   },
-  detailDate: { color: "#D1D5D8", fontSize: 14, marginTop: 6 },
+  detailDate: { color: "#33454F", fontSize: 14, marginTop: 6 },
   detailActions: { flexDirection: "row", gap: 10, marginTop: 24 },
   detailAcceptButton: {
     alignItems: "center",
-    backgroundColor: "#3a4147",
+    backgroundColor: "#0B5C6B",
     borderRadius: 9,
     flex: 1,
     justifyContent: "center",
@@ -779,11 +792,11 @@ const styles = StyleSheet.create({
   detailAcceptText: { color: "#fff", fontSize: 14, fontWeight: "600" },
   detailCancelButton: {
     alignItems: "center",
-    backgroundColor: "#303538",
+    backgroundColor: "#E8EDEF",
     borderRadius: 9,
     flex: 1,
     justifyContent: "center",
     minHeight: 42,
   },
-  detailCancelText: { color: "#D1D5D8", fontSize: 14, fontWeight: "600" },
+  detailCancelText: { color: "#33454F", fontSize: 14, fontWeight: "600" },
 });

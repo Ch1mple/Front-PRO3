@@ -1,3 +1,4 @@
+import { themed, useThemeMode } from '@/constants/theme';
 import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export default function EventMap({ latitude, longitude, location, title }: Props) {
+  useThemeMode();
   const coordinates =
     typeof latitude === 'number' &&
     typeof longitude === 'number' &&
@@ -45,7 +47,7 @@ export default function EventMap({ latitude, longitude, location, title }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed({
   container: {
     marginBottom: 20,
   },

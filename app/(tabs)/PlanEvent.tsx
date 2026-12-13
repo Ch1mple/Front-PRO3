@@ -1,3 +1,5 @@
+import { themed, useThemeMode } from '@/constants/theme';
+import { BackButton } from '@/components/BackButton';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -15,6 +17,7 @@ type MunicipalityDensityPoint = {
 };
 
 export default function PlanEventScreen() {
+  useThemeMode();
   const [from, setFrom] = useState<Date | null>(null);
   const [to] = useState(END_DATE);
   const [visibleMonth, setVisibleMonth] = useState<Date | null>(null);
@@ -122,6 +125,7 @@ export default function PlanEventScreen() {
   return (
     <ThemedView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.page}>
+<BackButton />
         <ThemedText type="title">Saturación por día</ThemedText>
         <Text style={styles.rangeText}>Desde hoy hasta el 31 de diciembre de 2027</Text>
 
@@ -200,8 +204,8 @@ export default function PlanEventScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: {
+const styles = themed({
+  page: { width: '100%', maxWidth: 960, alignSelf: 'center', 
     padding: 16,
     paddingBottom: 40,
   },

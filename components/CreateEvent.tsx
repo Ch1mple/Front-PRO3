@@ -1,15 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useRef, useState } from 'react';
+import { themed, tint, useThemeMode } from '@/constants/theme';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Button,
-  FlatList,
+  Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
@@ -57,6 +56,7 @@ const parseEventDate = (value: string) => {
 };
 
 export default function CreateEvent({ onClose, onSaved, userUid, event }: CreateEventProps) {
+  useThemeMode();
   const [title, setTitle] = useState(event?.title ?? '');
   const [description, setDescription] = useState(event?.description ?? '');
   const [date, setDate] = useState(event?.date?.slice(0, 10) ?? '');
@@ -78,8 +78,25 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
     if (typingTimeout.current) clearTimeout(typingTimeout.current);
   }, []);
 
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [dirty, setDirty] = useState(false);
+  const edit = (set: (value: string) => void) => (value: string) => { set(value); setDirty(true); };
+
+  const close = () => {
+    if (!dirty) return onClose?.();
+    if (Platform.OS === 'web') {
+      if (window.confirm('¿Salir sin guardar los cambios?')) onClose?.();
+      return;
+    }
+    Alert.alert('Cambios sin guardar', '¿Salir sin guardar?', [
+      { text: 'Seguir editando', style: 'cancel' },
+      { text: 'Salir', style: 'destructive', onPress: () => onClose?.() },
+    ]);
+  };
+
   const handleLocationChange = (text: string) => {
     setLocation(text);
+    setDirty(true);
     setCoords(null);
     if (typingTimeout.current) clearTimeout(typingTimeout.current);
 
@@ -116,29 +133,17 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
     const trimmedTitle = title.trim();
     const trimmedDescription = description.trim();
     const trimmedLocation = location.trim();
-    const priceValue = Number(price);
+    const priceValue = Number(price.replace(',', '.'));
 
-    if (
-      !trimmedTitle ||
-      !trimmedDescription ||
-      !date ||
-      !trimmedLocation ||
-      price.trim() === '' ||
-      !Number.isFinite(priceValue) ||
-      priceValue < 0
-    ) {
-      Alert.alert('Datos incompletos', 'Completa el título, descripción, fecha, ubicación y precio válido.');
-      return;
-    }
-
-    if (
-      !coords ||
-      !Number.isFinite(coords.latitude) ||
-      !Number.isFinite(coords.longitude)
-    ) {
-      Alert.alert('Ubicación', 'Selecciona una ubicación de las sugerencias.');
-      return;
-    }
+    const found: Record<string, string> = {};
+    if (!trimmedTitle) found.title = 'Escribe un título.';
+    if (!trimmedDescription) found.description = 'Describe el evento.';
+    if (!date) found.date = 'Elige una fecha.';
+    else if (!event && date < dateKey(new Date())) found.date = 'La fecha ya ha pasado.';
+    if (!coords) found.location = 'Elige una ubicación de la lista de sugerencias.';
+    if (!Number.isFinite(priceValue) || priceValue < 0) found.price = 'Escribe un número igual o mayor que 0.';
+    setErrors(found);
+    if (Object.keys(found).length || !coords) return;
 
     const eventData = {
       title: trimmedTitle,
@@ -169,180 +174,60 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
     }
   };
 
-  return (
-    <View style={{ flex: 1 }}>
-      {onClose && (
-        <TouchableOpacity style={styles.closeButton} onPress={onClose} accessibilityLabel="Cerrar">
-          <Ionicons name="close" size={28} color="#fff" />
-        </TouchableOpacity>
-      )}
-
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.heading}>{event ? 'Editar evento' : 'Crear evento'}</Text>
-
-        <Text style={styles.label}>Título</Text>
-        <TextInput style={styles.input} value={title} onChangeText={setTitle} />
-
-        <Text style={styles.label}>Descripción</Text>
-        <TextInput
-          style={[styles.input, styles.descriptionInput]}
-          value={description}
-          onChangeText={setDescription}
-          multiline
-        />
-
-        <Text style={styles.label}>Fecha</Text>
-        <TouchableOpacity
-          style={styles.dateButton}
-          onPress={() => setDateCalendarOpen((open) => !open)}
-        >
-          <Text style={styles.dateText}>
-            {selectedDate ? selectedDate.toLocaleDateString('es-ES') : 'Seleccionar fecha'}
-          </Text>
-          <Ionicons name="calendar-outline" size={20} color="#444" />
-        </TouchableOpacity>
-        {dateCalendarOpen && (
-          <DateRangeCalendar
-            from={selectedDate}
-            to={selectedDate}
-            onSelect={(selected) => {
-              setDate(dateKey(selected));
-              setDateCalendarOpen(false);
-            }}
-          />
-        )}
-
-        <Text style={styles.label}>Ubicación</Text>
-        <TextInput
-          style={styles.input}
-          value={location}
-          onChangeText={handleLocationChange}
-          placeholder="Busca una dirección o lugar"
-        />
-
-        {suggestions.length > 0 && (
-          <FlatList
-            data={suggestions}
-            keyExtractor={(item) => `${item.osm_id}-${item.place_id || item.lat}`}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.suggestionItem}
-                onPress={() => handleSelectSuggestion(item)}
-              >
-                <Text>{item.display_name}</Text>
-              </TouchableOpacity>
-            )}
-            style={styles.suggestionsList}
-          />
-        )}
-
-        {coords && (
-          <View style={styles.previewBox}>
-            <Text>
-              📍 {coords.latitude.toFixed(5)}, {coords.longitude.toFixed(5)}
-            </Text>
-          </View>
-        )}
-
-        <Text style={styles.label}>URL del cartel (opcional)</Text>
-        <TextInput style={styles.input} value={poster} onChangeText={setPoster} autoCapitalize="none" />
-
-        <Text style={styles.label}>Precio (€)</Text>
-        <TextInput
-          style={styles.input}
-          value={price}
-          onChangeText={setPrice}
-          keyboardType="decimal-pad"
-          placeholder="0"
-        />
-
-        <View style={styles.submitButton}>
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Button title={event ? 'Guardar cambios' : 'Crear evento'} onPress={handleSubmit} />
-          )}
-        </View>
-      </ScrollView>
+  const field = (key: string, label: string, control: ReactNode) => (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      {control}
+      {errors[key] ? <Text accessibilityLiveRegion="polite" style={styles.error}>{errors[key]}</Text> : null}
     </View>
+  );
+
+  return (
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <Pressable accessibilityRole="button" onPress={close} style={styles.back}>
+        <Text style={styles.link}>‹ Volver al perfil</Text>
+      </Pressable>
+      <Text accessibilityRole="header" style={styles.heading}>{event ? 'Editar evento' : 'Crear evento'}</Text>
+      {field('title', 'Título', <TextInput accessibilityLabel="Título" style={styles.input} value={title} onChangeText={edit(setTitle)} maxLength={100} />)}
+      {field('description', 'Descripción', <TextInput accessibilityLabel="Descripción" style={[styles.input, styles.area]} value={description} onChangeText={edit(setDescription)} multiline />)}
+      {field('date', 'Fecha', <>
+        <Pressable accessibilityRole="button" style={styles.input} onPress={() => setDateCalendarOpen((open) => !open)}>
+          <Text style={{ color: tint('#14232B') }}>{selectedDate ? selectedDate.toLocaleDateString('es-ES', { dateStyle: 'full' }) : 'Seleccionar fecha…'}</Text>
+        </Pressable>
+        {dateCalendarOpen && <DateRangeCalendar from={selectedDate} to={selectedDate} onSelect={(day) => { edit(setDate)(dateKey(day)); setDateCalendarOpen(false); }} />}
+      </>)}
+      {field('location', 'Ubicación', <>
+        <TextInput accessibilityLabel="Ubicación" style={styles.input} value={location} onChangeText={handleLocationChange} placeholder="Ej.: Parque de Santa Catalina…" />
+        {suggestions.map((item) => (
+          <Pressable key={`${item.osm_id}-${item.lat}`} accessibilityRole="button" style={styles.suggestion} onPress={() => { handleSelectSuggestion(item); setDirty(true); }}>
+            <Text style={{ color: tint('#14232B') }}>{item.display_name}</Text>
+          </Pressable>
+        ))}
+        {coords ? <Text style={styles.ok}>✓ Ubicación confirmada</Text> : null}
+      </>)}
+      {field('poster', 'URL del cartel (opcional)', <TextInput accessibilityLabel="URL del cartel" style={styles.input} value={poster} onChangeText={edit(setPoster)} autoCapitalize="none" autoCorrect={false} keyboardType="url" />)}
+      {field('price', 'Precio en € (0 si es gratis)', <TextInput accessibilityLabel="Precio en euros" style={styles.input} value={price} onChangeText={edit(setPrice)} keyboardType="decimal-pad" placeholder="0" onSubmitEditing={handleSubmit} />)}
+      {Object.keys(errors).length > 0 && <Text style={styles.error}>Revisa los campos marcados.</Text>}
+      <Pressable accessibilityRole="button" disabled={loading} style={styles.submit} onPress={handleSubmit}>
+        {loading && <ActivityIndicator color={tint('#fff')} />}
+        <Text style={styles.submitText}>{event ? 'Guardar cambios' : 'Crear evento'}</Text>
+      </Pressable>
+    </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    padding: 16,
-    paddingTop: 64,
-    paddingBottom: 40,
-  },
-  heading: {
-    color: '#fff',
-    fontSize: 24,
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  label: {
-    fontWeight: '700',
-    marginTop: 12,
-    marginBottom: 4,
-    color: '#fff',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    color: '#222',
-    backgroundColor: '#fff',
-  },
-  descriptionInput: {
-    height: 80,
-    textAlignVertical: 'top',
-  },
-  dateButton: {
-    minHeight: 44,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 6,
-    backgroundColor: '#fff',
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  dateText: {
-    color: '#222',
-  },
-  suggestionsList: {
-    backgroundColor: '#fff',
-    borderRadius: 6,
-    marginBottom: 8,
-    maxHeight: 150,
-  },
-  suggestionItem: {
-    padding: 10,
-    borderBottomColor: '#ddd',
-    borderBottomWidth: 1,
-  },
-  previewBox: {
-    marginTop: 6,
-    marginBottom: 12,
-    padding: 8,
-    backgroundColor: '#f0f0f0',
-    borderRadius: 6,
-  },
-  submitButton: {
-    marginTop: 20,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  closeButton: {
-    position: 'absolute',
-    top: 40,
-    right: 20,
-    zIndex: 10,
-    backgroundColor: '#ff3b30',
-    borderRadius: 20,
-    padding: 6,
-  },
+const styles = themed({
+  container: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: 20, paddingBottom: 48, gap: 16 },
+  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  link: { color: '#0B5C6B', fontWeight: '600', fontSize: 16 },
+  heading: { fontSize: 28, fontWeight: '700', color: '#14232B' },
+  field: { gap: 6 },
+  label: { fontWeight: '600', color: '#14232B' },
+  input: { minHeight: 48, borderWidth: 1, borderColor: '#C5D0D5', borderRadius: 10, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: '#fff', fontSize: 16 },
+  area: { minHeight: 112, paddingTop: 12, textAlignVertical: 'top' },
+  suggestion: { minHeight: 44, padding: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#DCE3E6' },
+  ok: { color: '#0B5C6B' },
+  error: { color: '#b42318' },
+  submit: { minHeight: 48, borderRadius: 10, backgroundColor: '#0B5C6B', flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  submitText: { color: '#fff', fontWeight: '700', fontSize: 16 },
 });

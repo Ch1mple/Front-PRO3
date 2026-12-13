@@ -23,6 +23,7 @@ import {
   TouchableOpacity,
   View,
   Platform,
+  useWindowDimensions,
 } from "react-native";
 import AdminPanel from "./AdminPanel";
 
@@ -44,6 +45,14 @@ export default function ProfileScreen() {
   const [submittingRequest, setSubmittingRequest] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigation = useNavigation();
+  const { width } = useWindowDimensions();
+  const columns = width >= 1100 ? 3 : width >= 620 ? 2 : 1;
+  const logout = () => {
+    setUser(null);
+    setUserUid("");
+    setEnteredUid("");
+    setEvents([]);
+  };
 
   const handleAccountRequest = async () => {
     const name = requestName.trim();
@@ -242,7 +251,7 @@ export default function ProfileScreen() {
               <Ionicons
                 name="person-circle-outline"
                 size={64}
-                color="#007AFF"
+                color="#0B5C6B"
               />
               <ThemedText type="title">Iniciar sesión</ThemedText>
               <Text style={styles.loginDescription}>
@@ -283,7 +292,7 @@ export default function ProfileScreen() {
           ) : (
             <View style={styles.requestCard}>
               <View style={styles.requestHeading}>
-                <Ionicons name="mail-outline" size={24} color="#007AFF" />
+                <Ionicons name="mail-outline" size={24} color="#0B5C6B" />
                 <ThemedText type="subtitle">Solicita una cuenta</ThemedText>
               </View>
               <Text style={styles.loginDescription}>
@@ -391,6 +400,14 @@ export default function ProfileScreen() {
             <Ionicons name="calendar-outline" size={18} color="#fff" />
             <Text style={styles.planEventButtonText}>Saturación por día</Text>
           </TouchableOpacity>
+          <View style={{ flexDirection: "row", gap: 12, marginTop: 12 }}>
+            <TouchableOpacity accessibilityRole="button" style={styles.primary} onPress={() => { setEditingEvent(null); setShowCreateEvent(true); }}>
+              <Text style={styles.primaryText}>Crear evento</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" style={styles.secondary} onPress={logout}>
+              <Text style={styles.secondaryText}>Cerrar sesión</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Grid de eventos */}
@@ -398,10 +415,11 @@ export default function ProfileScreen() {
           <FlatList
             data={events}
             keyExtractor={(item) => item.id}
-            numColumns={2}
+            key={columns}
+          numColumns={columns}
             contentContainerStyle={styles.eventsGrid}
             renderItem={({ item }) => (
-              <View style={styles.eventItem}>
+              <View style={[styles.eventItem, { maxWidth: `${100 / columns}%` }]}>
                 <TouchableOpacity
                   onPress={() =>
                     navigation.navigate("FullEvent", { eventId: item.id })
@@ -416,7 +434,7 @@ export default function ProfileScreen() {
                       resizeMode="cover"
                     />
                     <Text style={styles.eventTitle}>{item.title}</Text>
-                    <Text style={styles.eventDate}>{item.date}</Text>
+                    <Text style={styles.eventDate}>{new Date(item.date).toLocaleDateString("es-ES", { dateStyle: "long", timeZone: "UTC" })}</Text>
                     <Text style={styles.eventLocation}>{item.location}</Text>
                   </View>
                 </TouchableOpacity>
@@ -451,30 +469,24 @@ export default function ProfileScreen() {
           />
         ) : (
           <Text style={{ textAlign: "center", marginVertical: 20 }}>
-            No events found for this user.
+            Aún no has publicado eventos. Pulsa «Crear evento» para publicar el primero.
           </Text>
         )}
       </ThemedView>
 
-      {/*  Botones */}
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => {
-          setEditingEvent(null);
-          setShowCreateEvent(true);
-        }}
-      >
-        <Ionicons name="add" size={28} color="#fff" />
-      </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  primary: { minHeight: 44, paddingHorizontal: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "#0B5C6B" },
+  primaryText: { color: "#fff", fontWeight: "700" },
+  secondary: { minHeight: 44, paddingHorizontal: 20, borderRadius: 10, justifyContent: "center", borderWidth: 1, borderColor: "#0B5C6B" },
+  secondaryText: { color: "#0B5C6B", fontWeight: "700" },
   container: { alignItems: "center", padding: 24 },
   planEventButton: {
     alignItems: "center",
-    backgroundColor: "#388e3c",
+    backgroundColor: "#0B5C6B",
     borderRadius: 10,
     flexDirection: "row",
     gap: 8,
@@ -489,7 +501,7 @@ const styles = StyleSheet.create({
   },
   loginContainer: { flex: 1 },
   loginContent: { flexGrow: 1, justifyContent: "center", gap: 28, padding: 24 },
-  accessPanelSwitcher: {
+  accessPanelSwitcher: { width: '100%', maxWidth: 480, alignSelf: 'center', 
     backgroundColor: "rgba(127, 127, 127, 0.12)",
     borderRadius: 10,
     flexDirection: "row",
@@ -503,11 +515,11 @@ const styles = StyleSheet.create({
     minHeight: 42,
     paddingHorizontal: 8,
   },
-  accessPanelButtonActive: { backgroundColor: "#007AFF" },
+  accessPanelButtonActive: { backgroundColor: "#0B5C6B" },
   accessPanelButtonText: { color: "#666", fontSize: 14, fontWeight: "600" },
   accessPanelButtonTextActive: { color: "#fff" },
-  loginCard: { alignItems: "center", gap: 16 },
-  requestCard: {
+  loginCard: { width: '100%', maxWidth: 480, alignSelf: 'center',  alignItems: "center", gap: 16 },
+  requestCard: { width: '100%', maxWidth: 480, alignSelf: 'center', 
     alignItems: "stretch",
     backgroundColor: "rgba(127, 127, 127, 0.08)",
     borderColor: "rgba(127, 127, 127, 0.2)",
@@ -543,7 +555,7 @@ const styles = StyleSheet.create({
   loginButton: {
     alignItems: "center",
     alignSelf: "stretch",
-    backgroundColor: "#007AFF",
+    backgroundColor: "#0B5C6B",
     borderRadius: 8,
     justifyContent: "center",
     minHeight: 48,
@@ -578,7 +590,7 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
   titleContainer: { flexDirection: "row", gap: 8 },
-  eventsGrid: {
+  eventsGrid: { width: '100%', maxWidth: 960, alignSelf: 'center', 
     alignSelf: "center",
     maxWidth: 1120,
     paddingHorizontal: 16,
@@ -589,7 +601,7 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: 520,
     margin: 0,
-    backgroundColor: "#d7fbfdf3",
+    backgroundColor: "#fff", borderWidth: 1, borderColor: "#DCE3E6",
     borderRadius: 8,
     padding: 10,
     alignItems: "center",
@@ -646,7 +658,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 30,
     right: 20,
-    backgroundColor: "#007AFF",
+    backgroundColor: "#0B5C6B",
     width: 60,
     height: 60,
     borderRadius: 30,

@@ -1,1 +1,1 @@
-export { useColorScheme } from 'react-native';
+export { useThemeMode as useColorScheme } from '@/constants/theme';

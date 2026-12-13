@@ -1,3 +1,5 @@
+import { themed, tint, useThemeMode } from '@/constants/theme';
+import { BackButton } from '@/components/BackButton';
 import { getEventsByUserUid, getUserByUserUid } from "@/services/apiService";
 import {
   useFocusEffect,
@@ -21,6 +23,7 @@ function truncateWords(description: string) {
 }
 
 export default function UserDetailScreen() {
+  useThemeMode();
   const [user, setUser] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,7 +65,7 @@ export default function UserDetailScreen() {
   );
 
   if (loading) return <ActivityIndicator style={{ marginTop: 40 }} />;
-  if (!user) return <Text>User not found</Text>;
+  if (!user) return <View style={{ padding: 24 }}><BackButton /><Text style={{ color: tint('#14232B') }}>No encontramos este organizador.</Text></View>;
   // Renderizado de cada evento
   const renderEvent = ({ item }) => (
     <TouchableOpacity
@@ -81,7 +84,7 @@ export default function UserDetailScreen() {
             {truncateWords(item.description || "")}
           </Text>
           <Text style={styles.eventMeta}>
-            📅 {item.date} | 📍 {item.location}
+            {new Date(item.date).toLocaleDateString("es-ES", { dateStyle: "long", timeZone: "UTC" })} · {item.location}
           </Text>
         </View>
       </View>
@@ -92,28 +95,29 @@ export default function UserDetailScreen() {
     <FlatList
       ListHeaderComponent={
         <View style={styles.userContainer}>
+<BackButton />
           <Image source={{ uri: user.img_url }} style={styles.avatar} />
           <Text style={styles.username}>{user.username}</Text>
           <Text style={styles.description}>{user.description}</Text>
-          <Text style={styles.eventsHeader}>Events</Text>
+          <Text style={styles.eventsHeader}>Eventos</Text>
         </View>
       }
       data={events}
       keyExtractor={(item) => item.id}
       renderItem={renderEvent}
-      contentContainerStyle={{ paddingBottom: 40 }}
+      contentContainerStyle={{ paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' }}
     />
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed({
   userContainer: { alignItems: "center", padding: 20 },
   avatar: { width: 120, height: 120, borderRadius: 60, marginBottom: 16 },
   username: {
     fontSize: 24,
     fontWeight: "bold",
     marginBottom: 8,
-    color: "#ffffff",
+    color: "#14232B",
   },
   description: { fontSize: 16, color: "#6d6d6d", marginBottom: 16 },
   eventsHeader: {
@@ -121,7 +125,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     marginTop: 20,
     marginBottom: 12,
-    color: "#ffffff",
+    color: "#14232B",
   },
   eventCard: {
     flexDirection: "row",

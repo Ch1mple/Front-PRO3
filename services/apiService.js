@@ -126,7 +126,9 @@ export const getUserByUserUid = async (userUid) => {
     const response = await axios.get(`${API_BASE_URL}/users/${userUid}`)
     return response.data
   } catch (error) {
-    throw new Error(error.message)
+    const err = new Error(error.message)
+    err.status = error.response?.status // permite distinguir "no existe" (404) de un fallo de red
+    throw err
   }
 }
 

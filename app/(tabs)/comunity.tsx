@@ -1,3 +1,4 @@
+import { themed, useThemeMode } from '@/constants/theme';
 import debounce from "lodash.debounce";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -23,6 +24,7 @@ import {
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 
 export default function TabTwoScreen() {
+  useThemeMode();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -38,6 +40,7 @@ export default function TabTwoScreen() {
         const data = await getEvents();
         // normalizamos a la misma forma que los items de usuario para el cambio en el boton
         const mapped = (data || []).map((ev: any) => ({
+          event_id: ev.id,
           user_uid: ev.user_uid ?? `ev-${ev.id}`,
           username: ev.title,
           description: ev.description,
@@ -74,7 +77,8 @@ export default function TabTwoScreen() {
           if (filter === "all" || filter === "events") {
             const events = await getSearchEventByTitle(query);
             eventResults = events.map((ev: any) => ({
-              user_uid: ev.user_uid,
+              event_id: ev.id,
+          user_uid: ev.user_uid,
               username: ev.title,
               description: ev.description,
               img_url: ev.poster,
@@ -123,8 +127,11 @@ export default function TabTwoScreen() {
   const renderItem = ({ item }) => (
     <TouchableOpacity
       style={styles.userCard}
+      accessibilityRole="link"
       onPress={() =>
-        navigation.navigate("UserDetailScreen", { userUid: item.user_uid })
+        item.event_id
+          ? navigation.navigate("FullEvent", { eventId: item.event_id })
+          : navigation.navigate("UserDetailScreen", { userUid: item.user_uid })
       }
     >
       <Image source={{ uri: item.img_url }} style={styles.avatar} />
@@ -138,13 +145,9 @@ export default function TabTwoScreen() {
   );
 
   return (
-    <ThemedView style={{ flex: 1 }}>
-      <View style={styles.headerContainer}>
-        <IconSymbol size={310} color="#808080" name="person.3" />
-      </View>
-
+    <ThemedView style={styles.page}>
       <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Explore Users & Events</ThemedText>
+        <ThemedText type="title">Comunidad</ThemedText>
       </ThemedView>
 
       {/* Botones */}
@@ -162,7 +165,7 @@ export default function TabTwoScreen() {
               filter === "users" && styles.filterTextSelected,
             ]}
           >
-            Users
+            Usuarios
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -178,7 +181,7 @@ export default function TabTwoScreen() {
               filter === "events" && styles.filterTextSelected,
             ]}
           >
-            Events
+            Eventos
           </Text>
         </TouchableOpacity>
       </View>
@@ -186,7 +189,7 @@ export default function TabTwoScreen() {
       {/* Barra de búsqueda */}
       <TextInput
         style={styles.searchInput}
-        placeholder="Search users or events..."
+        placeholder="Buscar usuarios o eventos…"
         value={search}
         onChangeText={handleSearchChange}
       />
@@ -198,6 +201,7 @@ export default function TabTwoScreen() {
           data={items}
           keyExtractor={(item, index) => `${item.user_uid}-${index}`}
           renderItem={renderItem}
+          ListEmptyComponent={<Text style={{ textAlign: "center", marginTop: 32 }}>Sin resultados. Prueba con otro nombre.</Text>}
           contentContainerStyle={{ paddingBottom: 40 }}
         />
       )}
@@ -205,7 +209,8 @@ export default function TabTwoScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed({
+  page: { flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center', paddingTop: 24 },
   headerImage: {
     color: "#808080",
     bottom: -90,
@@ -240,8 +245,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   filterSelected: {
-    backgroundColor: "#007bff",
-    borderColor: "#007bff",
+    backgroundColor: "#0B5C6B",
+    borderColor: "#0B5C6B",
   },
   filterText: {
     color: "#000",
