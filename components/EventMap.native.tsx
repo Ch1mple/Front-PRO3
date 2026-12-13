@@ -1,0 +1,66 @@
+import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { WebView } from 'react-native-webview';
+
+type Props = {
+  latitude?: number;
+  longitude?: number;
+  location: string;
+  title: string;
+};
+
+export default function EventMap({ latitude, longitude, location, title }: Props) {
+  const coordinates =
+    typeof latitude === 'number' &&
+    typeof longitude === 'number' &&
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude)
+      ? { latitude, longitude }
+      : null;
+  const query = coordinates ? `${coordinates.latitude},${coordinates.longitude}` : location;
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  const embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=15&output=embed`;
+
+  const openGoogleMaps = async () => {
+    try {
+      await Linking.openURL(mapsUrl);
+    } catch {
+      Alert.alert('No se pudo abrir Google Maps.');
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <WebView
+        source={{ uri: embedUrl }}
+        style={styles.map}
+        originWhitelist={['*']}
+        javaScriptEnabled
+        scrollEnabled={false}
+        accessibilityLabel={`Mapa de ${title}`}
+      />
+      <TouchableOpacity style={styles.mapsButton} onPress={openGoogleMaps}>
+        <Text style={styles.mapsButtonText}>Abrir en Google Maps</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    marginBottom: 20,
+  },
+  map: {
+    width: '100%',
+    height: 240,
+    borderRadius: 12,
+  },
+  mapsButton: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    paddingVertical: 8,
+  },
+  mapsButtonText: {
+    color: '#1683d8',
+    fontWeight: '700',
+  },
+});

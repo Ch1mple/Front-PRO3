@@ -1,12 +1,39 @@
 import axios from 'axios'
 import { API_BASE_URL } from '../config.js'
 // llamadas a los servicios de la api
-export const getEvents = async () => {
+export const getEvents = async (params) => {
   try {
-    const response = await axios.get(`${API_BASE_URL}/events`)
+    const response = await axios.get(`${API_BASE_URL}/events`, params ? { params } : undefined)
     return response.data
   } catch (error) { 
     throw new Error(error.message)
+  }
+}
+
+export const getMunicipalities = async () => {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/municipalities`)
+    return response.data
+  } catch (error) {
+    throw new Error(error.message)
+  }
+}
+
+export const getEventDensity = async (params) => {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/events/density`, { params })
+    return response.data
+  } catch (error) {
+    throw new Error(error.response?.data?.message || error.message)
+  }
+}
+
+export const getMunicipalityDensity = async (params) => {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/events/density/municipalities`, { params })
+    return response.data
+  } catch (error) {
+    throw new Error(error.response?.data?.message || error.message)
   }
 }
 
@@ -18,6 +45,26 @@ export const postEvent = async (eventData) => {
   catch (error) {
     throw new Error(error.message)
   } 
+}
+
+export const updateEvent = async (eventId, eventData) => {
+  try {
+    const response = await axios.patch(`${API_BASE_URL}/events/${encodeURIComponent(eventId)}`, eventData)
+    return response.data
+  } catch (error) {
+    throw new Error(error.response?.data?.message || error.message)
+  }
+}
+
+export const deleteEvent = async (eventId, userUid) => {
+  try {
+    const response = await axios.delete(`${API_BASE_URL}/events/${encodeURIComponent(eventId)}`, {
+      data: { user_uid: userUid }
+    })
+    return response.data
+  } catch (error) {
+    throw new Error(error.response?.data?.message || error.message)
+  }
 }
 
 export const getAllUsers = async () => {

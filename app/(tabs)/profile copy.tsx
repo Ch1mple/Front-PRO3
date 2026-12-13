@@ -1,6 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import {
+  deleteEvent,
   getEventsByUserUid,
   getUserByUserUid,
   postSolicitud,
@@ -21,12 +22,15 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Platform,
 } from "react-native";
 import AdminPanel from "./AdminPanel";
 
 export default function ProfileScreen() {
   const [accessPanel, setAccessPanel] = useState<"login" | "request">("login");
   const [showCreateEvent, setShowCreateEvent] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<any | null>(null);
+  const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [userUid, setUserUid] = useState("");
@@ -123,6 +127,45 @@ export default function ProfileScreen() {
     }
   };
 
+  const deleteOrganizerEvent = async (event: any) => {
+    try {
+      setDeletingEventId(event.id);
+      await deleteEvent(event.id, userUid);
+      setEvents((current) => current.filter((item) => item.id !== event.id));
+    } catch (error) {
+      Alert.alert(
+        "No se pudo borrar",
+        error instanceof Error ? error.message : "Inténtalo de nuevo.",
+      );
+    } finally {
+      setDeletingEventId(null);
+    }
+  };
+
+  const confirmDeleteEvent = (event: any) => {
+    if (Platform.OS === "web") {
+      if (window.confirm(`¿Quieres borrar "${event.title}"?`)) {
+        void deleteOrganizerEvent(event);
+      }
+      return;
+    }
+
+    Alert.alert(
+      "Borrar evento",
+      `¿Quieres borrar "${event.title}"?`,
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Borrar",
+          style: "destructive",
+          onPress: () => {
+            void deleteOrganizerEvent(event);
+          },
+        },
+      ],
+    );
+  };
+
   if (showAdminPanel) {
     return <AdminPanel onLogout={() => setShowAdminPanel(false)} />;
   }
@@ -130,8 +173,19 @@ export default function ProfileScreen() {
   if (showCreateEvent) {
     return (
       <CreateEvent
+        event={editingEvent}
         userUid={userUid}
-        onClose={() => setShowCreateEvent(false)}
+        onSaved={(savedEvent) => {
+          setEvents((current) =>
+            editingEvent
+              ? current.map((item) => item.id === savedEvent.id ? savedEvent : item)
+              : [savedEvent, ...current],
+          );
+        }}
+        onClose={() => {
+          setShowCreateEvent(false);
+          setEditingEvent(null);
+        }}
       />
     );
   }
@@ -329,6 +383,14 @@ export default function ProfileScreen() {
               {user.location?.country}
             </Text>
           </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.planEventButton}
+            onPress={() => navigation.navigate("PlanEvent", { userUid })}
+          >
+            <Ionicons name="calendar-outline" size={18} color="#fff" />
+            <Text style={styles.planEventButtonText}>Saturación por día</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Grid de eventos */}
@@ -339,25 +401,52 @@ export default function ProfileScreen() {
             numColumns={2}
             contentContainerStyle={styles.eventsGrid}
             renderItem={({ item }) => (
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("FullEvent", { eventId: item.id })
-                }
-                style={{ flex: 1 }}
-              >
-                <View style={styles.eventCard}>
-                  <Image
-                    source={{
-                      uri: item.poster || "https://via.placeholder.com/150",
+              <View style={styles.eventItem}>
+                <TouchableOpacity
+                  onPress={() =>
+                    navigation.navigate("FullEvent", { eventId: item.id })
+                  }
+                >
+                  <View style={styles.eventCard}>
+                    <Image
+                      source={{
+                        uri: item.poster || "https://via.placeholder.com/150",
+                      }}
+                      style={styles.eventImage}
+                      resizeMode="cover"
+                    />
+                    <Text style={styles.eventTitle}>{item.title}</Text>
+                    <Text style={styles.eventDate}>{item.date}</Text>
+                    <Text style={styles.eventLocation}>{item.location}</Text>
+                  </View>
+                </TouchableOpacity>
+                <View style={styles.eventActions}>
+                  <TouchableOpacity
+                    style={[styles.eventActionButton, styles.editEventButton]}
+                    onPress={() => {
+                      setEditingEvent(item);
+                      setShowCreateEvent(true);
                     }}
-                    style={styles.eventImage}
-                    resizeMode="cover"
-                  />
-                  <Text style={styles.eventTitle}>{item.title}</Text>
-                  <Text style={styles.eventDate}>{item.date}</Text>
-                  <Text style={styles.eventLocation}>{item.location}</Text>
+                  >
+                    <Ionicons name="create-outline" size={17} color="#fff" />
+                    <Text style={styles.eventActionText}>Editar</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.eventActionButton, styles.deleteEventButton]}
+                    disabled={deletingEventId === item.id}
+                    onPress={() => confirmDeleteEvent(item)}
+                  >
+                    {deletingEventId === item.id ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <>
+                        <Ionicons name="trash-outline" size={16} color="#fff" />
+                        <Text style={styles.eventActionText}>Borrar</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
                 </View>
-              </TouchableOpacity>
+              </View>
             )}
           />
         ) : (
@@ -370,7 +459,10 @@ export default function ProfileScreen() {
       {/*  Botones */}
       <TouchableOpacity
         style={styles.fab}
-        onPress={() => setShowCreateEvent(true)}
+        onPress={() => {
+          setEditingEvent(null);
+          setShowCreateEvent(true);
+        }}
       >
         <Ionicons name="add" size={28} color="#fff" />
       </TouchableOpacity>
@@ -380,6 +472,21 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   container: { alignItems: "center", padding: 24 },
+  planEventButton: {
+    alignItems: "center",
+    backgroundColor: "#388e3c",
+    borderRadius: 10,
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+  },
+  planEventButtonText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
   loginContainer: { flex: 1 },
   loginContent: { flexGrow: 1, justifyContent: "center", gap: 28, padding: 24 },
   accessPanelSwitcher: {
@@ -481,12 +588,43 @@ const styles = StyleSheet.create({
   eventCard: {
     flex: 1,
     maxWidth: 520,
-    margin: 8,
+    margin: 0,
     backgroundColor: "#d7fbfdf3",
     borderRadius: 8,
     padding: 10,
     alignItems: "center",
     overflow: "hidden",
+  },
+  eventItem: {
+    flex: 1,
+    margin: 8,
+  },
+  eventActions: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingHorizontal: 8,
+    paddingBottom: 8,
+  },
+  eventActionButton: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: 7,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+  },
+  editEventButton: {
+    backgroundColor: "#1677c8",
+  },
+  deleteEventButton: {
+    backgroundColor: "#c62828",
+  },
+  eventActionText: {
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: "600",
   },
   eventImage: {
     width: "100%",

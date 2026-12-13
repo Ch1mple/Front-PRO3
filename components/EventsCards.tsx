@@ -137,15 +137,12 @@ export default function EventCards({ events }) {
       {filter === 'distance' && !userLocation && !locationError && (
         <Text style={{ textAlign: 'center', marginTop: 16, color: '#888' }}>Getting your location...</Text>
       )}
-      <ScrollView
-        contentContainerStyle={{ padding: 16 }}
-        ListEmptyComponent={
+      <View style={{ padding: 16 }}>
+        {filteredEvents.length === 0 ? (
           <Text style={{ textAlign: 'center', marginTop: 32, color: '#888' }}>
             No events found.
           </Text>
-        }
-      >
-        {filteredEvents.map((item) => (
+        ) : filteredEvents.map((item) => (
           <EventCard
             key={item.id}
             event={item}
@@ -161,7 +158,7 @@ export default function EventCards({ events }) {
             }
           />
         ))}
-      </ScrollView>
+      </View>
     </View>
   );
 }

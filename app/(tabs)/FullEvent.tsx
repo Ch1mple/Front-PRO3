@@ -1,5 +1,6 @@
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
+import EventMap from '@/components/EventMap';
 import { getEventById, getEvents } from '@/services/apiService';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -51,6 +52,13 @@ export default function FullEventScreen() {
         <ThemedText type="title">{event.title}</ThemedText>
         <Text style={styles.meta}>{event.date} — {event.location}</Text>
         <Text style={styles.description}>{event.description}</Text>
+        <ThemedText type="subtitle" style={styles.mapHeading}>Ubicación</ThemedText>
+        <EventMap
+          latitude={event.latitude == null ? undefined : Number(event.latitude)}
+          longitude={event.longitude == null ? undefined : Number(event.longitude)}
+          location={event.location || 'Ubicación del evento'}
+          title={event.title}
+        />
       </ScrollView>
     </ThemedView>
   );
@@ -62,4 +70,5 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: 200, borderRadius: 8, marginBottom: 12 },
   meta: { color: '#9b9b9bff', marginBottom: 12 },
   description: { fontSize: 15, color: '#ffffffff' },
+  mapHeading: { marginTop: 20, marginBottom: 10 },
 });

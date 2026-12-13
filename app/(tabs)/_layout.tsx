@@ -35,6 +35,13 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
+          name="search"
+          options={{
+            title: 'Buscar',
+            tabBarIcon: ({ color }) => <AntDesign name="calendar" size={23} color={color} />,
+          }}
+        />
+        <Tabs.Screen
           name="comunity"
           options={{
             title: 'Comunity',
@@ -64,6 +71,12 @@ export default function TabLayout() {
         />
         <Tabs.Screen
           name="UserDetailScreen"
+          options={{
+            href: null,
+          }}
+        />
+        <Tabs.Screen
+          name="PlanEvent"
           options={{
             href: null,
           }}

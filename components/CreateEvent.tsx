@@ -1,8 +1,7 @@
-// components/CreateEvent.js
-import { postEvent } from '@/services/apiService';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Button,
   FlatList,
@@ -13,169 +12,214 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
- // Lista de categorías disponibles
-const categoriesList = ['Food', 'Music', 'Art', 'Sports'];
+
+import { DateRangeCalendar, dateKey } from '@/components/DateRangeCalendar';
+import { postEvent, updateEvent } from '@/services/apiService';
+
+type EventData = {
+  id: string;
+  title: string;
+  description: string;
+  date: string;
+  location: string;
+  poster?: string;
+  price?: number | string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+};
+
+type Coordinate = {
+  latitude: number;
+  longitude: number;
+};
+
+type PlaceSuggestion = {
+  osm_id: number;
+  place_id?: number;
+  lat: string;
+  lon: string;
+  display_name: string;
+};
 
 type CreateEventProps = {
   onClose?: () => void;
+  onSaved?: (event: EventData) => void | Promise<void>;
   userUid: string;
+  event?: EventData | null;
 };
 
- // Componente para crear un nuevo evento
-export default function CreateEvent({ onClose, userUid }: CreateEventProps) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [date, setDate] = useState('');
-  const [location, setLocation] = useState('');
-  const [poster, setPoster] = useState('');
-  const [price, setPrice] = useState(''); // <-- new state
-  const [category, setCategory] = useState([]);
+const parseEventDate = (value: string) => {
+  const date = value.slice(0, 10);
+  const [year, month, day] = date.split('-').map(Number);
+  if (!year || !month || !day) return null;
+  const parsed = new Date(year, month - 1, day);
+  return dateKey(parsed) === date ? parsed : null;
+};
+
+export default function CreateEvent({ onClose, onSaved, userUid, event }: CreateEventProps) {
+  const [title, setTitle] = useState(event?.title ?? '');
+  const [description, setDescription] = useState(event?.description ?? '');
+  const [date, setDate] = useState(event?.date?.slice(0, 10) ?? '');
+  const [location, setLocation] = useState(event?.location ?? '');
+  const [poster, setPoster] = useState(event?.poster ?? '');
+  const [price, setPrice] = useState(event ? String(event.price ?? 0) : '');
+  const [coords, setCoords] = useState<Coordinate | null>(() =>
+    event?.latitude != null && event.longitude != null
+      ? { latitude: Number(event.latitude), longitude: Number(event.longitude) }
+      : null
+  );
+  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [dateCalendarOpen, setDateCalendarOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const typingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const selectedDate = date ? parseEventDate(date) : null;
 
-  const [coords, setCoords] = useState(null);
-  const [suggestions, setSuggestions] = useState([]);
-  const [typingTimeout, setTypingTimeout] = useState(null);
- // Manejo de selección/deselección de categorías
-  const toggleCategory = (cat) => {
-    setCategory((prev) =>
-      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
-    );
-  };
+  useEffect(() => () => {
+    if (typingTimeout.current) clearTimeout(typingTimeout.current);
+  }, []);
 
-  // autocompletar ubicación
-  const handleLocationChange = (text) => {
+  const handleLocationChange = (text: string) => {
     setLocation(text);
     setCoords(null);
+    if (typingTimeout.current) clearTimeout(typingTimeout.current);
 
-    if (typingTimeout) clearTimeout(typingTimeout);
-
-    if (text.length < 3) {
+    if (text.trim().length < 3) {
       setSuggestions([]);
       return;
     }
-// Llamada a Nominatim API 
-    const timeout = setTimeout(async () => {
+
+    typingTimeout.current = setTimeout(async () => {
       try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-            text
-          )}&countrycodes=es&limit=5`
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(text)}&countrycodes=es&limit=5`
         );
-        const data = await res.json();
-        setSuggestions(data);
-      } catch (err) {
-        console.error('Nominatim error:', err);
+        if (!response.ok) throw new Error('No se pudieron cargar las sugerencias de ubicación.');
+        setSuggestions(await response.json());
+      } catch (error) {
+        console.error('Nominatim error:', error);
+        Alert.alert('Ubicación', 'No se pudieron cargar las sugerencias.');
         setSuggestions([]);
       }
     }, 500);
-
-    setTypingTimeout(timeout);
   };
 
-  // sugerencia de ubicación seleccionada
-  const handleSelectSuggestion = (place) => {
+  const handleSelectSuggestion = (place: PlaceSuggestion) => {
     setLocation(place.display_name);
     setSuggestions([]);
     setCoords({
-      latitude: parseFloat(place.lat),
-      longitude: parseFloat(place.lon),
+      latitude: Number(place.lat),
+      longitude: Number(place.lon),
     });
   };
 
   const handleSubmit = async () => {
+    const trimmedTitle = title.trim();
+    const trimmedDescription = description.trim();
+    const trimmedLocation = location.trim();
+    const priceValue = Number(price);
+
     if (
-      !title ||
-      !description ||
+      !trimmedTitle ||
+      !trimmedDescription ||
       !date ||
-      !location ||
-      !poster ||
-      !price ||
-      category.length === 0
+      !trimmedLocation ||
+      price.trim() === '' ||
+      !Number.isFinite(priceValue) ||
+      priceValue < 0
     ) {
-      Alert.alert('Validation', 'Please fill all fields, add a price, and select categories.');
+      Alert.alert('Datos incompletos', 'Completa el título, descripción, fecha, ubicación y precio válido.');
       return;
     }
 
-    if (!coords) {
-      Alert.alert('Validation', 'Please select a location from suggestions.');
+    if (
+      !coords ||
+      !Number.isFinite(coords.latitude) ||
+      !Number.isFinite(coords.longitude)
+    ) {
+      Alert.alert('Ubicación', 'Selecciona una ubicación de las sugerencias.');
       return;
     }
-    // Envío de datos del nuevo evento al servidor
+
+    const eventData = {
+      title: trimmedTitle,
+      description: trimmedDescription,
+      date,
+      location: trimmedLocation,
+      poster: poster.trim(),
+      user_uid: userUid,
+      price: priceValue,
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+    };
+
+    setLoading(true);
+    let saved = false;
     try {
-      setLoading(true);
-
-      const newEvent = {
-        id: crypto.randomUUID(),
-        title,
-        description,
-        date,
-        location,
-        poster,
-        category,
-        user_uid: userUid,
-        price: parseFloat(price), 
-        latitude: coords.latitude,
-        longitude: coords.longitude,
-      };
-
-      await postEvent(newEvent);
-      Alert.alert('Success', 'Event created successfully!');
-
-      // Reseteo
-      setTitle('');
-      setDescription('');
-      setDate('');
-      setLocation('');
-      setPoster('');
-      setPrice('');
-      setCategory([]);
-      setCoords(null);
-
-      if (onClose) onClose();
+      const savedEvent = event
+        ? await updateEvent(event.id, eventData)
+        : await postEvent(eventData);
+      await onSaved?.(savedEvent);
+      Alert.alert('Listo', event ? 'Evento actualizado.' : 'Evento creado.');
+      saved = true;
     } catch (error) {
-      Alert.alert('Error', error.message || 'Failed to create event');
+      Alert.alert('Error', error instanceof Error ? error.message : 'No se pudo guardar el evento.');
     } finally {
       setLoading(false);
+      if (saved) onClose?.();
     }
   };
- // vista del formulario de creación de evento
+
   return (
     <View style={{ flex: 1 }}>
       {onClose && (
-        <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+        <TouchableOpacity style={styles.closeButton} onPress={onClose} accessibilityLabel="Cerrar">
           <Ionicons name="close" size={28} color="#fff" />
         </TouchableOpacity>
       )}
 
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.label}>Title</Text>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.heading}>{event ? 'Editar evento' : 'Crear evento'}</Text>
+
+        <Text style={styles.label}>Título</Text>
         <TextInput style={styles.input} value={title} onChangeText={setTitle} />
 
-        <Text style={styles.label}>Description</Text>
+        <Text style={styles.label}>Descripción</Text>
         <TextInput
-          style={[styles.input, { height: 80 }]}
+          style={[styles.input, styles.descriptionInput]}
           value={description}
           onChangeText={setDescription}
           multiline
         />
 
-        <Text style={styles.label}>Date</Text>
-        <TextInput
-          style={styles.input}
-          value={date}
-          onChangeText={setDate}
-          placeholder="2025-10-03"
-        />
+        <Text style={styles.label}>Fecha</Text>
+        <TouchableOpacity
+          style={styles.dateButton}
+          onPress={() => setDateCalendarOpen((open) => !open)}
+        >
+          <Text style={styles.dateText}>
+            {selectedDate ? selectedDate.toLocaleDateString('es-ES') : 'Seleccionar fecha'}
+          </Text>
+          <Ionicons name="calendar-outline" size={20} color="#444" />
+        </TouchableOpacity>
+        {dateCalendarOpen && (
+          <DateRangeCalendar
+            from={selectedDate}
+            to={selectedDate}
+            onSelect={(selected) => {
+              setDate(dateKey(selected));
+              setDateCalendarOpen(false);
+            }}
+          />
+        )}
 
-        <Text style={styles.label}>Location</Text>
+        <Text style={styles.label}>Ubicación</Text>
         <TextInput
           style={styles.input}
           value={location}
           onChangeText={handleLocationChange}
-          placeholder="Search place..."
+          placeholder="Busca una dirección o lugar"
         />
 
-        {/* sugerencias */}
         {suggestions.length > 0 && (
           <FlatList
             data={suggestions}
@@ -192,7 +236,6 @@ export default function CreateEvent({ onClose, userUid }: CreateEventProps) {
           />
         )}
 
-        {/* preview de las coordenadas */}
         {coords && (
           <View style={styles.previewBox}>
             <Text>
@@ -201,56 +244,74 @@ export default function CreateEvent({ onClose, userUid }: CreateEventProps) {
           </View>
         )}
 
-        <Text style={styles.label}>Poster URL</Text>
-        <TextInput style={styles.input} value={poster} onChangeText={setPoster} />
+        <Text style={styles.label}>URL del cartel (opcional)</Text>
+        <TextInput style={styles.input} value={poster} onChangeText={setPoster} autoCapitalize="none" />
 
-        <Text style={styles.label}>Price (€)</Text>
+        <Text style={styles.label}>Precio (€)</Text>
         <TextInput
           style={styles.input}
           value={price}
           onChangeText={setPrice}
-          keyboardType="numeric"
-          placeholder="e.g. 10"
+          keyboardType="decimal-pad"
+          placeholder="0"
         />
 
-        <Text style={styles.label}>Categories</Text>
-        <View style={styles.categoriesContainer}>
-          {categoriesList.map((cat) => (
-            <Text
-              key={cat}
-              style={[
-                styles.categoryTag,
-                category.includes(cat)
-                  ? styles.categorySelected
-                  : styles.categoryUnselected,
-              ]}
-              onPress={() => toggleCategory(cat)}
-            >
-              {cat}
-            </Text>
-          ))}
+        <View style={styles.submitButton}>
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Button title={event ? 'Guardar cambios' : 'Crear evento'} onPress={handleSubmit} />
+          )}
         </View>
-
-        <Button
-          title={loading ? 'Creating...' : 'Create Event'}
-          onPress={handleSubmit}
-          disabled={loading}
-        />
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16 },
-  label: { fontWeight: '700', marginTop: 12, marginBottom: 4, color: '#fff' },
+  container: {
+    padding: 16,
+    paddingTop: 64,
+    paddingBottom: 40,
+  },
+  heading: {
+    color: '#fff',
+    fontSize: 24,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  label: {
+    fontWeight: '700',
+    marginTop: 12,
+    marginBottom: 4,
+    color: '#fff',
+  },
   input: {
     borderWidth: 1,
     borderColor: '#ccc',
     borderRadius: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    color: '#8a8a8a',
+    color: '#222',
+    backgroundColor: '#fff',
+  },
+  descriptionInput: {
+    height: 80,
+    textAlignVertical: 'top',
+  },
+  dateButton: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 6,
+    backgroundColor: '#fff',
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  dateText: {
+    color: '#222',
   },
   suggestionsList: {
     backgroundColor: '#fff',
@@ -270,27 +331,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#f0f0f0',
     borderRadius: 6,
   },
-  categoriesContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 16,
-    gap: 8,
-  },
-  categoryTag: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  categorySelected: {
-    backgroundColor: '#007AFF',
-    color: 'white',
-    borderColor: '#007AFF',
-  },
-  categoryUnselected: {
-    backgroundColor: 'white',
-    color: '#007AFF',
-    borderColor: '#007AFF',
+  submitButton: {
+    marginTop: 20,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   closeButton: {
     position: 'absolute',

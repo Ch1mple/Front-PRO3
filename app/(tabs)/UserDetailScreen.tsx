@@ -123,7 +123,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     color: "#ffffff",
   },
-
   eventCard: {
     flexDirection: "row",
     backgroundColor: "#fff",
