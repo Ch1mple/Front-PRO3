@@ -261,36 +261,23 @@ export const getEuroCoins = async () => {
 }
 
 export const removeMovie = async (userUid, movieId) => {
-  try {
-    await axios.post(`${API_BASE_URL}/users/remove-movie`, {
-      user_uid: userUid,
-      movie_id: movieId
-    })
-  } catch (e) {
-    alert('Failed to remove movie: ' + (e.response?.data?.message || e.message))
-  }
+  await axios.post(`${API_BASE_URL}/users/remove-movie`, {
+    user_uid: userUid,
+    movie_id: movieId
+  })
 }
 
 export const toggleWatched = async (userUid, movieId) => {
-  try {
-    await axios.post(`${API_BASE_URL}/users/toggle-movie-watched`, {
-      user_uid: userUid,
-      movie_id: movieId
-    })
-  } catch (e) {
-    alert('Failed to toggle watched: ' + (e.response?.data?.message || e.message))
-  }
+  await axios.post(`${API_BASE_URL}/users/toggle-movie-watched`, {
+    user_uid: userUid,
+    movie_id: movieId
+  })
 }
 
 export const addMovie = async (userUid, movieId) => {
-  try {
-    await axios.post(`${API_BASE_URL}/users/add-movie`, {
-      user_uid: userUid,
-      movie_id: movieId,
-      watched: 0
-    })
-    alert('Movie added to your list!')
-  } catch (e) {
-    alert('Failed to add movie: ' + (e.response?.data?.message || e.message))
-  }
+  await axios.post(`${API_BASE_URL}/users/add-movie`, {
+    user_uid: userUid,
+    movie_id: movieId,
+    watched: 0
+  })
 }

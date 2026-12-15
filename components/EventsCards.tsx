@@ -1,9 +1,12 @@
+import { dateLocale } from '@/lib/i18n';
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { useNavigation } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TouchableOpacity } from '@/components/rn';
+import { showToast } from '@/components/toastBus';
 
 const FILTERS = [
   { key: 'all', label: 'Todos' },
@@ -48,11 +51,11 @@ const EventCard = ({ event, distance, width }) => {
         />
         <View style={styles.cardContent}>
           <Text style={styles.title} numberOfLines={2}>{event.title}</Text>
-          <Text style={styles.date}>{event.date ? new Date(event.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }) : ''}</Text>
+          <Text style={styles.date}>{event.date ? new Date(event.date).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }) : ''}</Text>
           <Text style={styles.location}>{event.location}</Text>
           <Text style={styles.description} numberOfLines={3}>{event.description}</Text>
           <Text style={styles.price}>
-            {Number(event.price) === 0 ? 'Gratis' : `${Number(event.price).toLocaleString('es-ES')}\u00a0€`}
+            {Number(event.price) === 0 ? 'Gratis' : `${Number(event.price).toLocaleString(dateLocale())}\u00a0€`}
           </Text>
           {typeof distance === 'number' && isFinite(distance) && (
             <Text style={styles.distance}>
@@ -81,7 +84,7 @@ export default function EventCards({ events }) {
         let { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') {
           setLocationError('No tenemos permiso para usar tu ubicación.');
-          Alert.alert('Permiso de ubicación', 'No tenemos permiso para usar tu ubicación.');
+          showToast('Activa el permiso de ubicación para filtrar por cercanía.', 'info');
           return;
         }
         let location = await Location.getCurrentPositionAsync({});

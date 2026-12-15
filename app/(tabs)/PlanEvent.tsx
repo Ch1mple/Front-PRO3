@@ -1,7 +1,9 @@
+import { dateLocale } from '@/lib/i18n';
 import { themed, useThemeMode } from '@/constants/theme';
 import { BackButton } from '@/components/BackButton';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/rn';
 
 import { DateRangeCalendar, dateKey, type DensityPoint } from '@/components/DateRangeCalendar';
 import EventCards from '@/components/EventsCards';
@@ -152,7 +154,7 @@ export default function PlanEventScreen() {
           <View style={styles.chartSection}>
             <ThemedText type="subtitle">
               Saturación por municipio ·{' '}
-              {visibleMonth.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
+              {visibleMonth.toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })}
             </ThemedText>
             {loadingMunicipalityDensity ? (
               <ActivityIndicator style={styles.chartLoader} />
@@ -188,7 +190,7 @@ export default function PlanEventScreen() {
         {selectedDate && (
           <View style={styles.eventsSection}>
             <ThemedText type="subtitle">
-              Eventos del {selectedDate.toLocaleDateString('es-ES')}
+              Eventos del {selectedDate.toLocaleDateString(dateLocale())}
             </ThemedText>
             {loadingDayEvents ? (
               <ActivityIndicator style={styles.loader} />

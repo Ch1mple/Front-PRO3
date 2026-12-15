@@ -19,7 +19,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#F4F6F7" />
         <title>Whatcha Doing Today</title>
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('theme')==='dark'){var d=document.documentElement;d.classList.add('dark');d.style.colorScheme='dark'}}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('theme')==='dark'){var d=document.documentElement;d.classList.add('dark');d.style.colorScheme='dark'}}catch(e){}try{var l=localStorage.getItem('lang')||(navigator.language||'es');document.documentElement.lang=l.slice(0,2)==='en'?'en':'es'}catch(e){}" }} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: css }} />
       </head>

@@ -3,7 +3,8 @@ import { getAvatarGallery, getPosterGallery, uploadImage } from '@/services/apiS
 import { IMAGE_LIMITS, pickImage } from '@/services/pickImage';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, View } from 'react-native';
+import { Pressable, Text } from '@/components/rn';
 
 type Option = { id: string; name: string; url: string; category?: string };
 

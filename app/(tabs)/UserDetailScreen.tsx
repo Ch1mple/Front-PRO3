@@ -7,15 +7,8 @@ import {
   useRoute,
 } from "@react-navigation/native";
 import React, { useCallback, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, Image, StyleSheet, View } from 'react-native';
+import { Text, TouchableOpacity } from '@/components/rn';
 
 function truncateWords(description: string) {
   const words = description.trim().split(/\s+/);

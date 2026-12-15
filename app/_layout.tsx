@@ -4,14 +4,16 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
-
 import { initTheme } from '@/constants/theme';
+import { initLang, translate } from '@/lib/i18n';
+import { Alert } from 'react-native';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { Alert, Platform } from 'react-native';
+import { ToastHost } from '@/components/ToastHost';
 
-if (Platform.OS === 'web') {
-  Alert.alert = (title, message) => window.alert([title, message].filter(Boolean).join('\n'));
-}
+const nativeAlert = Alert.alert.bind(Alert);
+Alert.alert = (title, message, buttons, options) =>
+  nativeAlert(translate(title), message === undefined ? message : translate(message),
+    buttons?.map((b) => ({ ...b, text: b.text === undefined ? b.text : translate(b.text) })), options);
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -21,7 +23,7 @@ export default function RootLayout() {
 
   const [themeReady, setThemeReady] = useState(false);
   useEffect(() => {
-    initTheme().finally(() => setThemeReady(true));
+    Promise.all([initTheme(), initLang()]).finally(() => setThemeReady(true));
   }, []);
 
   if (!loaded || !themeReady) {
@@ -36,6 +38,7 @@ export default function RootLayout() {
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style="auto" />
+      <ToastHost />
     </ThemeProvider>
   );
 }

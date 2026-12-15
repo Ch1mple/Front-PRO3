@@ -1,22 +1,15 @@
+import { dateLocale } from '@/lib/i18n';
 import { themed, useThemeMode } from '@/constants/theme';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Modal,
-  PanResponder,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Modal, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TouchableOpacity } from '@/components/rn';
 import * as Location from 'expo-location';
 
 import EventCards from '@/components/EventsCards';
 import { DateRangeCalendar } from '@/components/DateRangeCalendar';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
+import { showToast } from '@/components/toastBus';
 import { getEvents, getMunicipalities } from '@/services/apiService';
 
 type Municipality = {
@@ -29,7 +22,7 @@ const formatDate = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 const formatDisplayDate = (date: Date | null) =>
-  date ? date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Elegir fecha';
+  date ? date.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : 'Elegir fecha';
 
 export default function SearchScreen() {
   useThemeMode();
@@ -98,7 +91,7 @@ export default function SearchScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permiso denegado', 'No podemos usar tu ubicación actual.');
+        showToast('Permiso de ubicación denegado.', 'info');
         return;
       }
       const location = await Location.getCurrentPositionAsync({

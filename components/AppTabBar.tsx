@@ -1,7 +1,8 @@
 import { themed, useThemeMode } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text } from '@/components/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const ITEMS = [
@@ -26,7 +27,6 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
         ? [styles.side, { width: full ? 240 : 96, paddingTop: insets.top + 24 }]
         : [styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) }]}
     >
-      {full && <Text style={styles.brand}>Whatcha Doing Today</Text>}
       {ITEMS.map((item) => {
         const route = state.routes.find((r) => r.name === item.name);
         if (!route) return null;
@@ -62,7 +62,6 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
 const styles = themed({
   side: { backgroundColor: '#fff', borderRightWidth: 1, borderColor: '#DCE3E6', paddingHorizontal: 12, gap: 6 },
   bottom: { flexDirection: 'row', backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#DCE3E6', paddingTop: 8, paddingHorizontal: 8, gap: 4 },
-  brand: { fontSize: 18, fontWeight: '800', color: '#14232B', paddingHorizontal: 12, marginBottom: 24 },
   item: { minHeight: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 2 },
   itemBottom: { flex: 1 },
   itemFull: { minHeight: 48, flexDirection: 'row', justifyContent: 'flex-start', paddingHorizontal: 12, gap: 12 },

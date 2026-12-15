@@ -1,6 +1,8 @@
+import { dateLocale, getLang } from '@/lib/i18n';
 import { themed, useThemeMode } from '@/constants/theme';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text, TouchableOpacity } from '@/components/rn';
 
 export type DensityPoint = {
   count: number;
@@ -68,7 +70,7 @@ export function DateRangeCalendar({
           <Text style={[styles.monthArrow, !canGoPrevious && styles.disabledArrow]}>‹</Text>
         </TouchableOpacity>
         <Text style={styles.monthTitle}>
-          {month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
+          {month.toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })}
         </Text>
         <TouchableOpacity
           onPress={() => setMonth((value) => new Date(value.getFullYear(), value.getMonth() + 1, 1))}
@@ -79,7 +81,7 @@ export function DateRangeCalendar({
         </TouchableOpacity>
       </View>
       <View style={styles.grid}>
-        {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((day, index) => (
+        {(getLang() === 'en' ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['L', 'M', 'X', 'J', 'V', 'S', 'D']).map((day, index) => (
           <Text key={`weekday-${index}`} style={[styles.cell, styles.weekday]}>{day}</Text>
         ))}
         {days.map((day) => {

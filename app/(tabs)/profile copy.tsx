@@ -10,21 +10,11 @@ import { useNavigation } from "@react-navigation/native";
 import React, { useState } from "react";
 
 import CreateEvent from "@/components/CreateEvent";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { showToast } from "@/components/toastBus";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-  Platform,
-  useWindowDimensions,
-} from "react-native";
+import { ActivityIndicator, FlatList, Image, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text, TextInput, TouchableOpacity } from '@/components/rn';
 import AdminPanel from "./AdminPanel";
 
 export default function ProfileScreen() {
@@ -32,6 +22,7 @@ export default function ProfileScreen() {
   const [showCreateEvent, setShowCreateEvent] = useState(false);
   const [editingEvent, setEditingEvent] = useState<any | null>(null);
   const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
+  const [pendingDeleteEvent, setPendingDeleteEvent] = useState<any | null>(null);
   const [user, setUser] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [userUid, setUserUid] = useState("");
@@ -80,10 +71,7 @@ export default function ProfileScreen() {
       setRequestName("");
       setRequestContact("");
       setRequestDescription("");
-      Alert.alert(
-        "Solicitud enviada",
-        "Tu solicitud se ha guardado correctamente.",
-      );
+      showToast("Tu solicitud se ha guardado correctamente.", "success");
     } catch (error) {
       console.error("Failed to submit account request:", error);
       setRequestError(
@@ -142,38 +130,16 @@ export default function ProfileScreen() {
       await deleteEvent(event.id, userUid);
       setEvents((current) => current.filter((item) => item.id !== event.id));
     } catch (error) {
-      Alert.alert(
-        "No se pudo borrar",
-        error instanceof Error ? error.message : "Inténtalo de nuevo.",
+      showToast(
+        error instanceof Error ? error.message : "No se pudo borrar el evento.",
+        "error",
       );
     } finally {
       setDeletingEventId(null);
     }
   };
 
-  const confirmDeleteEvent = (event: any) => {
-    if (Platform.OS === "web") {
-      if (window.confirm(`¿Quieres borrar "${event.title}"?`)) {
-        void deleteOrganizerEvent(event);
-      }
-      return;
-    }
-
-    Alert.alert(
-      "Borrar evento",
-      `¿Quieres borrar "${event.title}"?`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Borrar",
-          style: "destructive",
-          onPress: () => {
-            void deleteOrganizerEvent(event);
-          },
-        },
-      ],
-    );
-  };
+  const confirmDeleteEvent = (event: any) => setPendingDeleteEvent(event);
 
   if (showAdminPanel) {
     return <AdminPanel onLogout={() => setShowAdminPanel(false)} />;
@@ -473,7 +439,19 @@ export default function ProfileScreen() {
           </Text>
         )}
       </ThemedView>
-
+      <ConfirmDialog
+        visible={pendingDeleteEvent !== null}
+        title="Borrar evento"
+        message={`¿Quieres borrar "${pendingDeleteEvent?.title ?? ''}"?`}
+        confirmLabel="Borrar"
+        destructive
+        onCancel={() => setPendingDeleteEvent(null)}
+        onConfirm={() => {
+          const event = pendingDeleteEvent;
+          setPendingDeleteEvent(null);
+          if (event) void deleteOrganizerEvent(event);
+        }}
+      />
     </View>
   );
 }

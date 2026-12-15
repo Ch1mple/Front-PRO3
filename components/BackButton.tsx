@@ -1,6 +1,6 @@
 import { tint, useThemeMode } from '@/constants/theme';
 import { useRouter } from 'expo-router';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Text } from '@/components/rn';
 
 export function BackButton() {
   useThemeMode();

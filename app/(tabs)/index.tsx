@@ -1,5 +1,5 @@
 import { themed, tint, useThemeMode } from '@/constants/theme';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Text } from '@/components/rn';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 
