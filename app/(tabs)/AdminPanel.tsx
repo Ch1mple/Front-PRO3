@@ -1,4 +1,5 @@
 import { themed, tint, useThemeMode } from '@/constants/theme';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import {
   getAllUsers,
   getEvents,
@@ -9,17 +10,8 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, Text, TouchableOpacity } from '@/components/rn';
 
 type Solicitud = {
   id: number;
@@ -68,6 +60,9 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
     id: number;
     estado: "aceptada" | "cancelada";
   } | null>(null);
+  const [pendingRejection, setPendingRejection] = useState<Solicitud | null>(
+    null,
+  );
 
   const [notice, setNotice] = useState("");
 
@@ -136,10 +131,6 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
       return;
     }
 
-    if (estado === "cancelada" && Platform.OS === "web" && !window.confirm(`¿Rechazar la solicitud de ${solicitud.nombre}?`)) {
-      return;
-    }
-
     setUpdatingRequest({ id: solicitudId, estado });
     setLoadError("");
     let profileCreatedNow = false;
@@ -196,6 +187,24 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
     } finally {
       setUpdatingRequest(null);
     }
+  };
+
+  const requestEstadoChange = (
+    solicitudId: number,
+    estado: "aceptada" | "cancelada",
+  ) => {
+    if (estado === "aceptada") {
+      void changeEstado(solicitudId, estado);
+      return;
+    }
+
+    const solicitud = solicitudes.find((item) => item.id === solicitudId);
+    if (!solicitud) {
+      setLoadError("No se encontró la solicitud que intentas actualizar.");
+      return;
+    }
+
+    setPendingRejection(solicitud);
   };
 
   const formatDate = (date: string) => {
@@ -405,7 +414,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                     accessibilityLabel="Rechazar solicitud"
                     accessibilityRole="button"
                     disabled={updatingRequest !== null}
-                    onPress={() => void changeEstado(solicitud.id, "cancelada")}
+                    onPress={() => requestEstadoChange(solicitud.id, "cancelada")}
                     style={[styles.iconAction, styles.cancelIconAction]}
                   >
                     {updatingRequest?.id === solicitud.id &&
@@ -533,7 +542,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                     accessibilityRole="button"
                     disabled={updatingRequest !== null}
                     onPress={() =>
-                      void changeEstado(selectedRequest.id, "cancelada")
+                      requestEstadoChange(selectedRequest.id, "cancelada")
                     }
                     style={styles.detailCancelButton}
                   >
@@ -550,6 +559,19 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
           </Pressable>
         </Pressable>
       </Modal>
+      <ConfirmDialog
+        visible={pendingRejection !== null}
+        title="Rechazar solicitud"
+        message={`¿Quieres rechazar la solicitud de "${pendingRejection?.nombre ?? ''}"?`}
+        confirmLabel="Rechazar"
+        destructive
+        onCancel={() => setPendingRejection(null)}
+        onConfirm={() => {
+          const solicitud = pendingRejection;
+          setPendingRejection(null);
+          if (solicitud) void changeEstado(solicitud.id, "cancelada");
+        }}
+      />
     </View>
   );
 }

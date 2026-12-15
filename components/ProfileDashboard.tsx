@@ -1,7 +1,9 @@
+import { dateLocale } from '@/lib/i18n';
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, Text } from '@/components/rn';
 
 type Props = {
   user: any;
@@ -88,7 +90,7 @@ export function ProfileDashboard({ user, events, deletingId, onCreate, onEditPro
               <View style={s.info}>
                 <Text style={[s.badge, isPast(event) && s.badgePast]}>{isPast(event) ? 'Finalizado' : 'Próximo'}</Text>
                 <Text style={s.title} numberOfLines={2}>{event.title}</Text>
-                <Text style={s.body}>{new Date(event.date).toLocaleDateString('es-ES', { dateStyle: 'long', timeZone: 'UTC' })}</Text>
+                <Text style={s.body}>{new Date(event.date).toLocaleDateString(dateLocale(), { dateStyle: 'long', timeZone: 'UTC' })}</Text>
                 <Text style={s.muted} numberOfLines={2}>{event.location}</Text>
               </View>
             </Pressable>

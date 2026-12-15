@@ -1,3 +1,4 @@
+import { dateLocale } from '@/lib/i18n';
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { BackButton } from '@/components/BackButton';
 import { ThemedText } from '@/components/ThemedText';
@@ -6,7 +7,8 @@ import EventMap from '@/components/EventMap';
 import { getEventById, getEvents } from '@/services/apiService';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet } from 'react-native';
+import { Text } from '@/components/rn';
 
 // Vista detallada de un evento con imagen, título, fecha, ubicación y descripción
 
@@ -55,7 +57,7 @@ export default function FullEventScreen() {
 <BackButton />
         <Image source={{ uri: event.poster || 'https://via.placeholder.com/600x300' }} style={styles.image} />
         <ThemedText type="title">{event.title}</ThemedText>
-        <Text style={styles.meta}>{new Date(event.date).toLocaleDateString('es-ES', { dateStyle: 'full', timeZone: 'UTC' })}, {event.location}</Text>
+        <Text style={styles.meta}>{new Date(event.date).toLocaleDateString(dateLocale(), { dateStyle: 'full', timeZone: 'UTC' })}, {event.location}</Text>
         <Text style={styles.description}>{event.description}</Text>
         <ThemedText type="subtitle" style={styles.mapHeading}>Ubicación</ThemedText>
         <EventMap

@@ -1,6 +1,7 @@
 import debounce from 'lodash.debounce';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { TextInput } from '@/components/rn';
 import { FlatList } from 'react-native-gesture-handler';
 
 import { MovieCard } from '@/components/MovieCard';

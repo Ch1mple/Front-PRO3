@@ -1,7 +1,9 @@
 import { themed, useThemeMode } from '@/constants/theme';
+import { showToast } from '@/components/toastBus';
 import { addMovie, getUserByUserUid } from '@/services/apiService';
 import React, { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text, TouchableOpacity } from '@/components/rn';
 
 type Movie = {
   id: string;
@@ -38,8 +40,10 @@ export function MovieCard({ movie }: { movie: Movie }) {
     try {
       await addMovie(userUid, movie.id);
       setIsInList(true); 
+      showToast('Película añadida a tu lista.', 'success');
     } catch (e) {
       console.error('Error adding movie:', e);
+      showToast('No se pudo añadir la película a tu lista.', 'error');
     }
   };
 
