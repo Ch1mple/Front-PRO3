@@ -132,6 +132,45 @@ export const getUserByUserUid = async (userUid) => {
   }
 }
 
+// Galerías de imágenes entre las que elige el organizador
+export const getPosterGallery = async () => {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/images/posters`)
+    return response.data
+  } catch (error) {
+    throw new Error(error.response?.data?.message || error.message)
+  }
+}
+
+export const getAvatarGallery = async () => {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/images/avatars`)
+    return response.data
+  } catch (error) {
+    throw new Error(error.response?.data?.message || error.message)
+  }
+}
+
+// Sube una imagen propia (JPEG en base64) y devuelve su URL
+export const uploadImage = async (kind, userUid, data) => {
+  try {
+    const response = await axios.post(`${API_BASE_URL}/images/${kind}`, { user_uid: userUid, data })
+    return response.data.url
+  } catch (error) {
+    throw new Error(error.response?.data?.message || error.message)
+  }
+}
+
+// Edita nombre, descripción y/o avatar (img_url) de un usuario
+export const updateUser = async (userUid, userData) => {
+  try {
+    const response = await axios.patch(`${API_BASE_URL}/users/${encodeURIComponent(userUid)}`, userData)
+    return response.data
+  } catch (error) {
+    throw new Error(error.response?.data?.message || error.message)
+  }
+}
+
 export const getEventsByUserUid = async (userUid) => {
   try {
     const response = await axios.get(`${API_BASE_URL}/events/${userUid}`)

@@ -13,6 +13,7 @@ import { useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
 
 import CreateEvent from "@/components/CreateEvent";
+import EditProfile from "@/components/EditProfile";
 import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
@@ -34,6 +35,7 @@ export default function ProfileScreen() {
   useThemeMode();
   const [accessPanel, setAccessPanel] = useState<"login" | "request">("login");
   const [showCreateEvent, setShowCreateEvent] = useState(false);
+  const [showEditProfile, setShowEditProfile] = useState(false);
   const [editingEvent, setEditingEvent] = useState<any | null>(null);
   const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
@@ -247,6 +249,17 @@ export default function ProfileScreen() {
     );
   }
 
+  if (showEditProfile && user) {
+    return (
+      <EditProfile
+        user={user}
+        userUid={userUid}
+        onSaved={(updated) => setUser(updated)}
+        onClose={() => setShowEditProfile(false)}
+      />
+    );
+  }
+
   if (showCreateEvent) {
     return (
       <CreateEvent
@@ -434,6 +447,7 @@ export default function ProfileScreen() {
       events={events}
       deletingId={deletingEventId}
       onCreate={() => { setEditingEvent(null); setShowCreateEvent(true); }}
+      onEditProfile={() => setShowEditProfile(true)}
       onPlan={() => navigation.navigate("PlanEvent", { userUid })}
       onLogout={logout}
       onOpen={(event) => navigation.navigate("FullEvent", { eventId: event.id })}

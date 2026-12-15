@@ -8,6 +8,7 @@ type Props = {
   events: any[];
   deletingId: string | null;
   onCreate: () => void;
+  onEditProfile: () => void;
   onPlan: () => void;
   onLogout: () => void;
   onOpen: (event: any) => void;
@@ -36,7 +37,7 @@ function Button({ icon, label, onPress, kind = 'outline', busy, grow }: ButtonPr
   );
 }
 
-export function ProfileDashboard({ user, events, deletingId, onCreate, onPlan, onLogout, onOpen, onEdit, onDelete }: Props) {
+export function ProfileDashboard({ user, events, deletingId, onCreate, onEditProfile, onPlan, onLogout, onOpen, onEdit, onDelete }: Props) {
   useThemeMode();
   const [width, setWidth] = useState(0);
   const columns = width >= 900 ? 3 : width >= 580 ? 2 : 1;
@@ -55,7 +56,10 @@ export function ProfileDashboard({ user, events, deletingId, onCreate, onPlan, o
           {!!user.description && <Text style={s.body}>{user.description}</Text>}
           <Text style={s.muted}>{[user.email, place].filter(Boolean).join('  ·  ')}</Text>
         </View>
-        <Button icon="log-out-outline" label="Cerrar sesión" onPress={onLogout} />
+        <View style={s.actions}>
+          <Button icon="person-outline" label="Editar perfil" onPress={onEditProfile} />
+          <Button icon="log-out-outline" label="Cerrar sesión" onPress={onLogout} />
+        </View>
       </View>
 
       <View style={s.stats}>

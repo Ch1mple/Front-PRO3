@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { DateRangeCalendar, dateKey } from '@/components/DateRangeCalendar';
+import { ImageGallery } from '@/components/ImageGallery';
 import { postEvent, updateEvent } from '@/services/apiService';
 
 type EventData = {
@@ -150,7 +151,8 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
       description: trimmedDescription,
       date,
       location: trimmedLocation,
-      poster: poster.trim(),
+      // se guarda la ruta de la imagen, sin el dominio del servidor
+      poster: poster.trim().replace(/^https?:\/\/[^/]+(?=\/backpack\/)/, ''),
       user_uid: userUid,
       price: priceValue,
       latitude: coords.latitude,
@@ -205,7 +207,10 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
         ))}
         {coords ? <Text style={styles.ok}>✓ Ubicación confirmada</Text> : null}
       </>)}
-      {field('poster', 'URL del cartel (opcional)', <TextInput accessibilityLabel="URL del cartel" style={styles.input} value={poster} onChangeText={edit(setPoster)} autoCapitalize="none" autoCorrect={false} keyboardType="url" />)}
+      {field('poster', 'Cartel (opcional)', <>
+        <ImageGallery userUid={userUid} kind="posters" value={poster} onChange={edit(setPoster)} allowClear />
+        <Text style={styles.hint}>{poster ? 'Pulsa el cartel elegido para quitarlo.' : 'Si no eliges ninguno, se asignará uno automático.'}</Text>
+      </>)}
       {field('price', 'Precio en € (0 si es gratis)', <TextInput accessibilityLabel="Precio en euros" style={styles.input} value={price} onChangeText={edit(setPrice)} keyboardType="decimal-pad" placeholder="0" onSubmitEditing={handleSubmit} />)}
       {Object.keys(errors).length > 0 && <Text style={styles.error}>Revisa los campos marcados.</Text>}
       <Pressable accessibilityRole="button" disabled={loading} style={styles.submit} onPress={handleSubmit}>
@@ -227,6 +232,7 @@ const styles = themed({
   area: { minHeight: 112, paddingTop: 12, textAlignVertical: 'top' },
   suggestion: { minHeight: 44, padding: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#DCE3E6' },
   ok: { color: '#0B5C6B' },
+  hint: { fontSize: 12, color: '#5A6B74' },
   error: { color: '#b42318' },
   submit: { minHeight: 48, borderRadius: 10, backgroundColor: '#0B5C6B', flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   submitText: { color: '#fff', fontWeight: '700', fontSize: 16 },
