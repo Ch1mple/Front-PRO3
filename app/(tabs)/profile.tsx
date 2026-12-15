@@ -1,6 +1,7 @@
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { IconSymbol } from '@/components/ui/IconSymbol';
+import { showToast } from '@/components/toastBus';
 import { getAllMovies, getUserByUserUid, removeMovie, toggleWatched } from '@/services/apiService';
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
@@ -58,7 +59,7 @@ export default function ProfileScreen() {
       await removeMovie(userUid, movieId);
       setMovies(prev => prev.filter(movie => movie.id !== movieId));
     } catch (e) {
-      alert('Failed to remove movie.');
+      showToast('No se pudo quitar la película de tu lista.', 'error');
     }
   };
 
@@ -71,7 +72,7 @@ export default function ProfileScreen() {
         )
       );
     } catch (e) {
-      alert('Failed to toggle watched.');
+      showToast('No se pudo actualizar el estado de la película.', 'error');
     }
   };
 

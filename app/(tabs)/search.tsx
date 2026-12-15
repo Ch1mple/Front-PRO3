@@ -2,7 +2,6 @@ import { themed, useThemeMode } from '@/constants/theme';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   PanResponder,
   ScrollView,
@@ -17,6 +16,7 @@ import EventCards from '@/components/EventsCards';
 import { DateRangeCalendar } from '@/components/DateRangeCalendar';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
+import { showToast } from '@/components/toastBus';
 import { getEvents, getMunicipalities } from '@/services/apiService';
 
 type Municipality = {
@@ -98,7 +98,7 @@ export default function SearchScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permiso denegado', 'No podemos usar tu ubicación actual.');
+        showToast('Permiso de ubicación denegado.', 'info');
         return;
       }
       const location = await Location.getCurrentPositionAsync({
