@@ -3,8 +3,7 @@ import { Logo } from '@/components/Logo';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
-import { Pressable } from '@/components/rn';
-import { Text } from 'react-native';
+import { Pressable, Text } from '@/components/rn';
 import { setLang, useLang } from '@/lib/i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

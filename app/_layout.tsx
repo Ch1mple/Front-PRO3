@@ -5,15 +5,9 @@ import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
 import { initTheme } from '@/constants/theme';
-import { initLang, translate } from '@/lib/i18n';
-import { Alert } from 'react-native';
+import { initLang } from '@/lib/i18n';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { ToastHost } from '@/components/ToastHost';
-
-const nativeAlert = Alert.alert.bind(Alert);
-Alert.alert = (title, message, buttons, options) =>
-  nativeAlert(translate(title), message === undefined ? message : translate(message),
-    buttons?.map((b) => ({ ...b, text: b.text === undefined ? b.text : translate(b.text) })), options);
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
