@@ -42,6 +42,7 @@ const DARK = {
     '#22323a': '#f3f4f6 #eee #e8edef #eef0f2',
     '#173740': '#e3f0f2 #e8f5e9 #edf7ef',
     '#17382a': '#e3f4ea #d8efdc',
+    '#2b5560': '#cfe5e9',
     '#453a14': '#fff4d6 #fff0bd',
     '#47222a': '#fde8e8 #f8d6d6',
   }),

@@ -4,14 +4,9 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
-
 import { initTheme } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { Alert, Platform } from 'react-native';
-
-if (Platform.OS === 'web') {
-  Alert.alert = (title, message) => window.alert([title, message].filter(Boolean).join('\n'));
-}
+import { ToastHost } from '@/components/ToastHost';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -36,6 +31,7 @@ export default function RootLayout() {
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style="auto" />
+      <ToastHost />
     </ThemeProvider>
   );
 }

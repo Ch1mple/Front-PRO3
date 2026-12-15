@@ -1,8 +1,10 @@
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ImageGallery } from '@/components/ImageGallery';
+import { showToast } from '@/components/toastBus';
 import { updateUser } from '@/services/apiService';
 
 type Props = {
@@ -22,19 +24,13 @@ export default function EditProfile({ user, userUid, onClose, onSaved }: Props) 
   const [avatar, setAvatar] = useState<string>(user.img_url ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [loading, setLoading] = useState(false);
   const edit = (set: (value: string) => void) => (value: string) => { set(value); setDirty(true); };
 
   const close = () => {
     if (!dirty) return onClose();
-    if (Platform.OS === 'web') {
-      if (window.confirm('¿Salir sin guardar los cambios?')) onClose();
-      return;
-    }
-    Alert.alert('Cambios sin guardar', '¿Salir sin guardar?', [
-      { text: 'Seguir editando', style: 'cancel' },
-      { text: 'Salir', style: 'destructive', onPress: onClose },
-    ]);
+    setConfirmClose(true);
   };
 
   const handleSubmit = async () => {
@@ -53,10 +49,10 @@ export default function EditProfile({ user, userUid, onClose, onSaved }: Props) 
         ...(avatar ? { img_url: avatar.replace(/^https?:\/\/[^/]+(?=\/backpack\/)/, '') } : {}),
       });
       onSaved(updated);
-      Alert.alert('Listo', 'Perfil actualizado.');
+      showToast('Perfil actualizado.', 'success');
       saved = true;
     } catch (error) {
-      Alert.alert('Error', error instanceof Error ? error.message : 'No se pudo guardar el perfil.');
+      showToast(error instanceof Error ? error.message : 'No se pudo guardar el perfil.', 'error');
     } finally {
       setLoading(false);
       if (saved) onClose();
@@ -73,6 +69,7 @@ export default function EditProfile({ user, userUid, onClose, onSaved }: Props) 
   );
 
   return (
+    <>
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Pressable accessibilityRole="button" onPress={close} style={styles.back}>
         <Text style={styles.link}>‹ Volver al perfil</Text>
@@ -86,6 +83,19 @@ export default function EditProfile({ user, userUid, onClose, onSaved }: Props) 
         <Text style={styles.submitText}>Guardar cambios</Text>
       </Pressable>
     </ScrollView>
+    <ConfirmDialog
+      visible={confirmClose}
+      title="Cambios sin guardar"
+      message="¿Quieres salir sin guardar los cambios?"
+      confirmLabel="Salir"
+      destructive
+      onCancel={() => setConfirmClose(false)}
+      onConfirm={() => {
+        setConfirmClose(false);
+        onClose();
+      }}
+    />
+    </>
   );
 }
 

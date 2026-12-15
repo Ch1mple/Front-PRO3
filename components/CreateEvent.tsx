@@ -2,8 +2,6 @@ import { themed, tint, useThemeMode } from '@/constants/theme';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,7 +11,9 @@ import {
 } from 'react-native';
 
 import { DateRangeCalendar, dateKey } from '@/components/DateRangeCalendar';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ImageGallery } from '@/components/ImageGallery';
+import { showToast } from '@/components/toastBus';
 import { postEvent, updateEvent } from '@/services/apiService';
 
 type EventData = {
@@ -81,18 +81,12 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const edit = (set: (value: string) => void) => (value: string) => { set(value); setDirty(true); };
 
   const close = () => {
     if (!dirty) return onClose?.();
-    if (Platform.OS === 'web') {
-      if (window.confirm('¿Salir sin guardar los cambios?')) onClose?.();
-      return;
-    }
-    Alert.alert('Cambios sin guardar', '¿Salir sin guardar?', [
-      { text: 'Seguir editando', style: 'cancel' },
-      { text: 'Salir', style: 'destructive', onPress: () => onClose?.() },
-    ]);
+    setConfirmClose(true);
   };
 
   const handleLocationChange = (text: string) => {
@@ -115,7 +109,7 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
         setSuggestions(await response.json());
       } catch (error) {
         console.error('Nominatim error:', error);
-        Alert.alert('Ubicación', 'No se pudieron cargar las sugerencias.');
+        showToast('No se pudieron cargar las sugerencias de ubicación.', 'error');
         setSuggestions([]);
       }
     }, 500);
@@ -166,10 +160,10 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
         ? await updateEvent(event.id, eventData)
         : await postEvent(eventData);
       await onSaved?.(savedEvent);
-      Alert.alert('Listo', event ? 'Evento actualizado.' : 'Evento creado.');
+      showToast(event ? 'Evento actualizado.' : 'Evento creado.', 'success');
       saved = true;
     } catch (error) {
-      Alert.alert('Error', error instanceof Error ? error.message : 'No se pudo guardar el evento.');
+      showToast(error instanceof Error ? error.message : 'No se pudo guardar el evento.', 'error');
     } finally {
       setLoading(false);
       if (saved) onClose?.();
@@ -185,6 +179,7 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
   );
 
   return (
+    <>
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Pressable accessibilityRole="button" onPress={close} style={styles.back}>
         <Text style={styles.link}>‹ Volver al perfil</Text>
@@ -218,6 +213,19 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
         <Text style={styles.submitText}>{event ? 'Guardar cambios' : 'Crear evento'}</Text>
       </Pressable>
     </ScrollView>
+    <ConfirmDialog
+      visible={confirmClose}
+      title="Cambios sin guardar"
+      message="¿Quieres salir sin guardar los cambios?"
+      confirmLabel="Salir"
+      destructive
+      onCancel={() => setConfirmClose(false)}
+      onConfirm={() => {
+        setConfirmClose(false);
+        onClose?.();
+      }}
+    />
+    </>
   );
 }
 

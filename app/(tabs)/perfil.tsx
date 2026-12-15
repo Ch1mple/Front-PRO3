@@ -1,4 +1,5 @@
 import { themed, tint, useThemeMode } from '@/constants/theme';
+import { Logo } from "@/components/Logo";
 import { ProfileDashboard } from "@/components/ProfileDashboard";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -13,11 +14,12 @@ import { useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
 
 import CreateEvent from "@/components/CreateEvent";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import EditProfile from "@/components/EditProfile";
+import { showToast } from "@/components/toastBus";
 import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   ScrollView,
@@ -26,7 +28,6 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  Platform,
   useWindowDimensions,
 } from "react-native";
 import AdminPanel from "./AdminPanel";
@@ -38,6 +39,7 @@ export default function ProfileScreen() {
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [editingEvent, setEditingEvent] = useState<any | null>(null);
   const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
+  const [pendingDeleteEvent, setPendingDeleteEvent] = useState<any | null>(null);
   const [user, setUser] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [userUid, setUserUid] = useState("");
@@ -146,10 +148,7 @@ export default function ProfileScreen() {
       setRequestName("");
       setRequestContact("");
       setRequestDescription("");
-      Alert.alert(
-        "Solicitud enviada",
-        "Tu solicitud se ha guardado correctamente.",
-      );
+      showToast("Tu solicitud se ha guardado correctamente.", "success");
     } catch (error) {
       console.error("Failed to submit account request:", error);
       setRequestError(
@@ -201,38 +200,16 @@ export default function ProfileScreen() {
       await deleteEvent(event.id, userUid);
       setEvents((current) => current.filter((item) => item.id !== event.id));
     } catch (error) {
-      Alert.alert(
-        "No se pudo borrar",
-        error instanceof Error ? error.message : "Inténtalo de nuevo.",
+      showToast(
+        error instanceof Error ? error.message : "No se pudo borrar el evento.",
+        "error",
       );
     } finally {
       setDeletingEventId(null);
     }
   };
 
-  const confirmDeleteEvent = (event: any) => {
-    if (Platform.OS === "web") {
-      if (window.confirm(`¿Quieres borrar "${event.title}"?`)) {
-        void deleteOrganizerEvent(event);
-      }
-      return;
-    }
-
-    Alert.alert(
-      "Borrar evento",
-      `¿Quieres borrar "${event.title}"?`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Borrar",
-          style: "destructive",
-          onPress: () => {
-            void deleteOrganizerEvent(event);
-          },
-        },
-      ],
-    );
-  };
+  const confirmDeleteEvent = (event: any) => setPendingDeleteEvent(event);
 
   if (restoring) {
     return <ActivityIndicator size="large" style={{ marginTop: 40 }} />;
@@ -287,6 +264,7 @@ export default function ProfileScreen() {
           contentContainerStyle={styles.loginContent}
           keyboardShouldPersistTaps="handled"
         >
+          <Logo variant="full" height={170} style={{ alignSelf: "center" }} />
           <View style={styles.accessPanelSwitcher}>
             <TouchableOpacity
               accessibilityRole="button"
@@ -442,18 +420,33 @@ export default function ProfileScreen() {
   }
 
   return (
-    <ProfileDashboard
-      user={user}
-      events={events}
-      deletingId={deletingEventId}
-      onCreate={() => { setEditingEvent(null); setShowCreateEvent(true); }}
-      onEditProfile={() => setShowEditProfile(true)}
-      onPlan={() => navigation.navigate("PlanEvent", { userUid })}
-      onLogout={logout}
-      onOpen={(event) => navigation.navigate("FullEvent", { eventId: event.id })}
-      onEdit={(event) => { setEditingEvent(event); setShowCreateEvent(true); }}
-      onDelete={confirmDeleteEvent}
-    />
+    <>
+      <ProfileDashboard
+        user={user}
+        events={events}
+        deletingId={deletingEventId}
+        onCreate={() => { setEditingEvent(null); setShowCreateEvent(true); }}
+        onEditProfile={() => setShowEditProfile(true)}
+        onPlan={() => navigation.navigate("PlanEvent", { userUid })}
+        onLogout={logout}
+        onOpen={(event) => navigation.navigate("FullEvent", { eventId: event.id })}
+        onEdit={(event) => { setEditingEvent(event); setShowCreateEvent(true); }}
+        onDelete={confirmDeleteEvent}
+      />
+      <ConfirmDialog
+        visible={pendingDeleteEvent !== null}
+        title="Borrar evento"
+        message={`¿Quieres borrar "${pendingDeleteEvent?.title ?? ''}"?`}
+        confirmLabel="Borrar"
+        destructive
+        onCancel={() => setPendingDeleteEvent(null)}
+        onConfirm={() => {
+          const event = pendingDeleteEvent;
+          setPendingDeleteEvent(null);
+          if (event) void deleteOrganizerEvent(event);
+        }}
+      />
+    </>
   );
 }
 

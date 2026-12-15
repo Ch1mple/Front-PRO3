@@ -3,7 +3,8 @@ import { useNavigation } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { showToast } from '@/components/toastBus';
 
 const FILTERS = [
   { key: 'all', label: 'Todos' },
@@ -81,7 +82,7 @@ export default function EventCards({ events }) {
         let { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') {
           setLocationError('No tenemos permiso para usar tu ubicación.');
-          Alert.alert('Permiso de ubicación', 'No tenemos permiso para usar tu ubicación.');
+          showToast('Activa el permiso de ubicación para filtrar por cercanía.', 'info');
           return;
         }
         let location = await Location.getCurrentPositionAsync({});

@@ -1,6 +1,7 @@
 import { themed, useThemeMode } from '@/constants/theme';
-import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { WebView } from 'react-native-webview';
+import { showToast } from '@/components/toastBus';
 
 type Props = {
   latitude?: number;
@@ -26,7 +27,7 @@ export default function EventMap({ latitude, longitude, location, title }: Props
     try {
       await Linking.openURL(mapsUrl);
     } catch {
-      Alert.alert('No se pudo abrir Google Maps.');
+      showToast('No se pudo abrir Google Maps.', 'error');
     }
   };
 
