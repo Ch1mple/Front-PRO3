@@ -1,12 +1,19 @@
+<<<<<<< HEAD
 import { dateLocale } from '@/lib/i18n';
+=======
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useRef, useState } from 'react';
+<<<<<<< HEAD
 import { Platform, ScrollView, View } from 'react-native';
 import { Pressable, Text } from '@/components/rn';
+=======
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 
 const INTERVAL_MS = 5000;
 const TOUCH_PAUSE_MS = 10000;
@@ -14,8 +21,13 @@ const WIDE = 900;
 const MAX_HOT = 6;
 
 const reduced = () => Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+<<<<<<< HEAD
 const dateOf = (e) => new Date(e.date).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const priceOf = (e) => (Number(e.price) === 0 ? 'Gratis' : `${Number(e.price).toLocaleString(dateLocale())}\u00a0€`);
+=======
+const dateOf = (e) => new Date(e.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const priceOf = (e) => (Number(e.price) === 0 ? 'Gratis' : `${Number(e.price).toLocaleString('es-ES')}\u00a0€`);
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 
 // Temporizador del avance: rellena la barra del destacado activo y avisa al terminar.
 // Se vuelve a montar (key) al cambiar de destacado.

@@ -1,8 +1,21 @@
 import { dateLocale } from '@/lib/i18n';
 import { themed, useThemeMode } from '@/constants/theme';
 import { useEffect, useMemo, useRef, useState } from 'react';
+<<<<<<< HEAD
 import { ActivityIndicator, Modal, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TouchableOpacity } from '@/components/rn';
+=======
+import {
+  ActivityIndicator,
+  Modal,
+  PanResponder,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 import * as Location from 'expo-location';
 
 import EventCards from '@/components/EventsCards';

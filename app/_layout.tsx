@@ -9,11 +9,14 @@ import { initLang, translate } from '@/lib/i18n';
 import { Alert } from 'react-native';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { ToastHost } from '@/components/ToastHost';
+<<<<<<< HEAD
 
 const nativeAlert = Alert.alert.bind(Alert);
 Alert.alert = (title, message, buttons, options) =>
   nativeAlert(translate(title), message === undefined ? message : translate(message),
     buttons?.map((b) => ({ ...b, text: b.text === undefined ? b.text : translate(b.text) })), options);
+=======
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();

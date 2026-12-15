@@ -1,7 +1,11 @@
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { useState, type ReactNode } from 'react';
+<<<<<<< HEAD
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Pressable, Text, TextInput } from '@/components/rn';
+=======
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ImageGallery } from '@/components/ImageGallery';

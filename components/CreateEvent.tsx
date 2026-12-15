@@ -1,8 +1,20 @@
 import { dateLocale } from '@/lib/i18n';
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+<<<<<<< HEAD
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable, Text, TextInput } from '@/components/rn';
+=======
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 
 import { DateRangeCalendar, dateKey } from '@/components/DateRangeCalendar';
 import { ConfirmDialog } from '@/components/ConfirmDialog';

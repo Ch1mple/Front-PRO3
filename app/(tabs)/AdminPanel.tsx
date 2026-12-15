@@ -10,8 +10,21 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+<<<<<<< HEAD
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable, Text, TouchableOpacity } from '@/components/rn';
+=======
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 
 type Solicitud = {
   id: number;

@@ -1,7 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
+<<<<<<< HEAD
 import { Platform, StyleSheet, View } from 'react-native';
 import { Pressable, Text } from '@/components/rn';
+=======
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 
 import { useThemeMode } from '@/constants/theme';
 import { subscribeToToasts, type ToastNotice, type ToastVariant } from '@/components/toastBus';

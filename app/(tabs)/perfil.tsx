@@ -18,8 +18,23 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import EditProfile from "@/components/EditProfile";
 import { showToast } from "@/components/toastBus";
 import { Ionicons } from "@expo/vector-icons";
+<<<<<<< HEAD
 import { ActivityIndicator, FlatList, Image, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput, TouchableOpacity } from '@/components/rn';
+=======
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from "react-native";
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 import AdminPanel from "./AdminPanel";
 
 export default function ProfileScreen() {

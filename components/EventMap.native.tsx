@@ -1,6 +1,10 @@
 import { themed, useThemeMode } from '@/constants/theme';
+<<<<<<< HEAD
 import { Linking, StyleSheet, View } from 'react-native';
 import { Text, TouchableOpacity } from '@/components/rn';
+=======
+import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 import { WebView } from 'react-native-webview';
 import { showToast } from '@/components/toastBus';
 

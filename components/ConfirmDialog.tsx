@@ -1,6 +1,10 @@
 import { useThemeMode } from '@/constants/theme';
+<<<<<<< HEAD
 import { Modal, StyleSheet, View } from 'react-native';
 import { Pressable, Text } from '@/components/rn';
+=======
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+>>>>>>> 32e86d307adf2ca1e067dd6c0cc27bfcd769077f
 
 type Props = {
   visible: boolean;
