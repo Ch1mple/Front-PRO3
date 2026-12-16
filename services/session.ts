@@ -5,9 +5,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * almacenamiento nativo en iOS/Android, así que el mismo código vale para todo.
  */
 const KEY = 'hbtracker.session';
-const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // la sesión caduca a los 30 días
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // igual que la caducidad del token del servidor (7 días)
 
-export type Session = { role: 'admin' } | { role: 'user'; uid: string };
+export type Session = { role: 'admin' | 'user'; uid: string; token: string };
 
 export async function saveSession(session: Session): Promise<void> {
   try {
@@ -26,9 +26,8 @@ export async function loadSession(): Promise<Session | null> {
       await AsyncStorage.removeItem(KEY);
       return null;
     }
-    if (data?.role === 'admin') return { role: 'admin' };
-    if (data?.role === 'user' && typeof data.uid === 'string' && data.uid) {
-      return { role: 'user', uid: data.uid };
+    if ((data?.role === 'admin' || data?.role === 'user') && typeof data.uid === 'string' && typeof data.token === 'string' && data.token) {
+      return { role: data.role, uid: data.uid, token: data.token };
     }
     return null;
   } catch {

@@ -3,21 +3,23 @@ import { Pressable, Text } from '@/components/rn';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 
-import EventCards from '@/components/EventsCards';
 import EventsCardsSlider from '@/components/EventsCardsSlider';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { getEvents } from '@/services/apiService';
+import { QuickShortcuts } from '@/components/QuickShortcuts';
+import { getEvents, getFeaturedEvents } from '@/services/apiService';
 
 export default function HomeScreen() {
   useThemeMode();
   const [events, setEvents] = useState([]);
+  const [featured, setFeatured] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [failed, setFailed] = useState(false);
   const load = () => {
     setLoading(true);
     setFailed(false);
+    getFeaturedEvents().then(setFeatured).catch(() => setFeatured([])); // si falla, el carrusel usa los marcados a mano
     getEvents()
       .then(setEvents)
       .catch(() => setFailed(true))
@@ -40,10 +42,10 @@ export default function HomeScreen() {
   return (
     <ThemedView style={{ flex: 1 }}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <EventsCardsSlider events={events} />
+        <EventsCardsSlider events={events} featured={featured} />
         <ThemedView style={styles.stepContainer}>
           <ThemedText type="subtitle">Próximos eventos</ThemedText>
-          <EventCards events={events} />
+          <QuickShortcuts events={events} />
         </ThemedView>
       </ScrollView>
     </ThemedView>

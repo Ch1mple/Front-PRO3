@@ -9,6 +9,7 @@ import {
   getUserByUserUid,
   postSolicitud,
 } from "@/services/apiService";
+import { checkSession, login, setAuthToken, setUnauthorizedHandler } from "@/services/apiService";
 import { clearSession, loadSession, saveSession } from "@/services/session";
 import { useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
@@ -49,11 +50,26 @@ export default function ProfileScreen() {
   const columns = width >= 1100 ? 3 : width >= 620 ? 2 : 1;
   const logout = () => {
     void clearSession();
+    setAuthToken(null);
     setUser(null);
     setUserUid("");
     setEnteredUid("");
     setEvents([]);
   };
+
+  // Si la sesión caduca o el servidor la pierde, volvemos al login con un aviso
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      void clearSession();
+      setAuthToken(null);
+      setShowAdminPanel(false);
+      setUser(null);
+      setUserUid("");
+      setEvents([]);
+      setLoginError("Tu sesión ha caducado. Vuelve a entrar con tu código.");
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
 
   // Carga el usuario y sus eventos. Devuelve false si el usuario no existe.
   const loadProfile = async (uid: string) => {
@@ -82,6 +98,9 @@ export default function ProfileScreen() {
         session = await loadSession();
         if (!session || cancelled) return;
 
+        setAuthToken(session.token);
+        await checkSession(); // si el token caducó o la cuenta ya no existe, lanza 401
+
         if (session.role === "admin") {
           setShowAdminPanel(true);
           return;
@@ -92,14 +111,14 @@ export default function ProfileScreen() {
         if (!found) await clearSession();
       } catch (error: any) {
         if (cancelled) return;
-        if (session?.role === "user") {
-          if (error?.status === 404) {
+        if (session) {
+          if (error?.status === 404 || error?.status === 401) {
+            setAuthToken(null);
             await clearSession();
           } else {
             // Fallo de red u otro error temporal: conservamos la sesión y dejamos reintentar.
-            setEnteredUid(session.uid);
             setLoginError(
-              "No pudimos recuperar tu sesión. Comprueba la conexión y pulsa Continuar.",
+              "No pudimos recuperar tu sesión. Comprueba la conexión y recarga la página.",
             );
           }
         }
@@ -150,9 +169,9 @@ export default function ProfileScreen() {
   };
 
   const handleLogin = async () => {
-    const uid = enteredUid.trim();
-    if (!uid) {
-      setLoginError("Introduce tu ID de usuario.");
+    const code = enteredUid.trim();
+    if (!code) {
+      setLoginError("Introduce tu código de acceso.");
       return;
     }
 
@@ -160,24 +179,27 @@ export default function ProfileScreen() {
       setLoginError("");
       setLoading(true);
 
-      if (uid.toLowerCase() === "admin") {
-        await saveSession({ role: "admin" });
+      const { token, user: account } = await login(code);
+      setAuthToken(token);
+      await saveSession({
+        role: account.type === "admin" ? "admin" : "user",
+        uid: account.user_uid,
+        token,
+      });
+      setEnteredUid("");
+      if (account.type === "admin") {
         setShowAdminPanel(true);
         return;
       }
-
-      const found = await loadProfile(uid);
-      if (!found) {
-        setLoginError("No se encontró ningún usuario con ese ID.");
-        return;
-      }
-      await saveSession({ role: "user", uid });
+      await loadProfile(account.user_uid);
     } catch (e) {
-      console.error("Failed to load profile:", e);
+      const status = (e as any)?.status;
       setLoginError(
-        (e as any)?.status === 404
-          ? "No se encontró ningún usuario con ese ID."
-          : "No se pudo iniciar sesión. Comprueba la conexión e inténtalo de nuevo.",
+        status === 401
+          ? "Código de acceso incorrecto."
+          : status === 429
+            ? "Demasiados intentos. Espera unos minutos."
+            : "No se pudo iniciar sesión. Comprueba la conexión e inténtalo de nuevo.",
       );
     } finally {
       setLoading(false);
@@ -210,6 +232,7 @@ export default function ProfileScreen() {
       <AdminPanel
         onLogout={() => {
           void clearSession();
+          setAuthToken(null);
           setShowAdminPanel(false);
         }}
       />
@@ -304,17 +327,19 @@ export default function ProfileScreen() {
               />
               <ThemedText type="title">Iniciar sesión</ThemedText>
               <Text style={styles.loginDescription}>
-                Introduce tu ID de usuario para publicar y gestionar tus
-                eventos.
+                Introduce tu código de acceso para publicar y gestionar tus
+                eventos. Te lo enviamos al aprobar tu solicitud.
               </Text>
               <TextInput
-                accessibilityLabel="ID de usuario"
-                autoCapitalize="none"
+                accessibilityLabel="Código de acceso"
+                autoCapitalize="characters"
                 autoCorrect={false}
+                autoComplete="off"
+                secureTextEntry
                 editable={!loading}
                 onChangeText={setEnteredUid}
                 onSubmitEditing={handleLogin}
-                placeholder="Introduce ID" //aB1FNMJV5OOOex6jhLJADZJ6VKF3
+                placeholder="XXXX-XXXX-XXXX-XXXX"
                 returnKeyType="go"
                 style={styles.loginInput}
                 value={enteredUid}

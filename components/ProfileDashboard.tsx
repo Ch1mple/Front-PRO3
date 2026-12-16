@@ -1,9 +1,11 @@
+import { eventDateText, lastDay } from '@/lib/eventDates';
 import { dateLocale } from '@/lib/i18n';
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable, Text } from '@/components/rn';
+import { EventStats } from '@/components/EventStats';
 
 type Props = {
   user: any;
@@ -45,7 +47,7 @@ export function ProfileDashboard({ user, events, deletingId, onCreate, onEditPro
   const columns = width >= 900 ? 3 : width >= 580 ? 2 : 1;
   const cardWidth = width ? Math.floor((width - 16 * (columns - 1)) / columns) : '100%';
   const today = new Date().toISOString().slice(0, 10);
-  const isPast = (e: any) => String(e.date).slice(0, 10) < today;
+  const isPast = (e: any) => lastDay(e) < today;
   const upcoming = events.filter((e) => !isPast(e)).length;
   const place = [user.location?.city, user.location?.region, user.location?.country].filter(Boolean).join(', ');
 
@@ -73,6 +75,8 @@ export function ProfileDashboard({ user, events, deletingId, onCreate, onEditPro
         ))}
       </View>
 
+      <EventStats />
+
       <View style={s.toolbar}>
         <Text accessibilityRole="header" style={s.section}>Mis eventos</Text>
         <View style={s.actions}>
@@ -90,7 +94,7 @@ export function ProfileDashboard({ user, events, deletingId, onCreate, onEditPro
               <View style={s.info}>
                 <Text style={[s.badge, isPast(event) && s.badgePast]}>{isPast(event) ? 'Finalizado' : 'Próximo'}</Text>
                 <Text style={s.title} numberOfLines={2}>{event.title}</Text>
-                <Text style={s.body}>{new Date(event.date).toLocaleDateString(dateLocale(), { dateStyle: 'long', timeZone: 'UTC' })}</Text>
+                <Text style={s.body}>{eventDateText(event, 'full')}</Text>
                 <Text style={s.muted} numberOfLines={2}>{event.location}</Text>
               </View>
             </Pressable>

@@ -1,3 +1,4 @@
+import { eventDateText } from '@/lib/eventDates';
 import { dateLocale } from '@/lib/i18n';
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { useNavigation } from '@react-navigation/native';
@@ -51,7 +52,7 @@ const EventCard = ({ event, distance, width }) => {
         />
         <View style={styles.cardContent}>
           <Text style={styles.title} numberOfLines={2}>{event.title}</Text>
-          <Text style={styles.date}>{event.date ? new Date(event.date).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }) : ''}</Text>
+          <Text style={styles.date}>{eventDateText(event)}</Text>
           <Text style={styles.location}>{event.location}</Text>
           <Text style={styles.description} numberOfLines={3}>{event.description}</Text>
           <Text style={styles.price}>
@@ -68,7 +69,7 @@ const EventCard = ({ event, distance, width }) => {
   );
 };
 // Componente principal de cards de eventos con filtros
-export default function EventCards({ events }) {
+export default function EventCards({ events, showFilters = true }) {
   useThemeMode();
   const [filter, setFilter] = useState('all');
   const [userLocation, setUserLocation] = useState(null);
@@ -129,7 +130,7 @@ export default function EventCards({ events }) {
   return (
     <View>
       {/* filtro de botones */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterBar} contentContainerStyle={{ paddingVertical: 4 }}>
+      {showFilters && (      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterBar} contentContainerStyle={{ paddingVertical: 4 }}>
         {FILTERS.map(f => (
           <TouchableOpacity
             key={f.key}
@@ -143,7 +144,7 @@ export default function EventCards({ events }) {
             </Text>
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </ScrollView>)}
       {/* Events List */}
       {filter === 'distance' && !userLocation && !locationError && (
         <Text style={{ textAlign: 'center', marginTop: 16, color: tint('#888') }}>Obteniendo tu ubicación…</Text>

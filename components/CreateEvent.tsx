@@ -55,6 +55,8 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
   const [title, setTitle] = useState(event?.title ?? '');
   const [description, setDescription] = useState(event?.description ?? '');
   const [date, setDate] = useState(event?.date?.slice(0, 10) ?? '');
+  const [endDate, setEndDate] = useState(event?.endDate?.slice(0, 10) ?? '');
+  const [endCalendarOpen, setEndCalendarOpen] = useState(false);
   const [location, setLocation] = useState(event?.location ?? '');
   const [poster, setPoster] = useState(event?.poster ?? '');
   const [price, setPrice] = useState(event ? String(event.price ?? 0) : '');
@@ -129,6 +131,7 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
     if (!trimmedDescription) found.description = 'Describe el evento.';
     if (!date) found.date = 'Elige una fecha.';
     else if (!event && date < dateKey(new Date())) found.date = 'La fecha ya ha pasado.';
+    if (endDate && endDate < date) found.endDate = 'La fecha de fin no puede ser anterior al inicio.';
     if (!coords) found.location = 'Elige una ubicación de la lista de sugerencias.';
     if (!Number.isFinite(priceValue) || priceValue < 0) found.price = 'Escribe un número igual o mayor que 0.';
     setErrors(found);
@@ -138,6 +141,7 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
       title: trimmedTitle,
       description: trimmedDescription,
       date,
+      endDate: endDate && endDate > date ? endDate : null,
       location: trimmedLocation,
       // se guarda la ruta de la imagen, sin el dominio del servidor
       poster: poster.trim().replace(/^https?:\/\/[^/]+(?=\/backpack\/)/, ''),
@@ -186,6 +190,17 @@ export default function CreateEvent({ onClose, onSaved, userUid, event }: Create
           <Text style={{ color: tint('#14232B') }}>{selectedDate ? selectedDate.toLocaleDateString(dateLocale(), { dateStyle: 'full' }) : 'Seleccionar fecha…'}</Text>
         </Pressable>
         {dateCalendarOpen && <DateRangeCalendar from={selectedDate} to={selectedDate} onSelect={(day) => { edit(setDate)(dateKey(day)); setDateCalendarOpen(false); }} />}
+      </>)}
+      {field('endDate', 'Fecha de fin (opcional, si dura varios días)', <>
+        <Pressable accessibilityRole="button" style={styles.input} onPress={() => setEndCalendarOpen((open) => !open)}>
+          <Text style={{ color: tint('#14232B') }}>{endDate ? (parseEventDate(endDate) ?? new Date()).toLocaleDateString(dateLocale(), { dateStyle: 'full' }) : 'Un solo día'}</Text>
+        </Pressable>
+        {endDate ? (
+          <Pressable accessibilityRole="button" onPress={() => edit(setEndDate)('')} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ color: tint('#0B5C6B'), fontWeight: '600' }}>Quitar fecha de fin</Text>
+          </Pressable>
+        ) : null}
+        {endCalendarOpen && <DateRangeCalendar from={selectedDate} to={endDate ? parseEventDate(endDate) : selectedDate} onSelect={(day) => { edit(setEndDate)(dateKey(day)); setEndCalendarOpen(false); }} />}
       </>)}
       {field('location', 'Ubicación', <>
         <TextInput accessibilityLabel="Ubicación" style={styles.input} value={location} onChangeText={handleLocationChange} placeholder="Ej.: Parque de Santa Catalina…" />

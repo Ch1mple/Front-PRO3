@@ -1,5 +1,7 @@
 import { themed, tint, useThemeMode } from '@/constants/theme';
+import { AccessCodeCard } from '@/components/AccessCodeCard';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { OrganizersAdmin } from '@/components/OrganizersAdmin';
 import {
   getAllUsers,
   getEvents,
@@ -65,6 +67,8 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
   );
 
   const [notice, setNotice] = useState("");
+  const [tab, setTab] = useState<"pendientes" | "historial" | "organizadores">("pendientes");
+  const [createdAccount, setCreatedAccount] = useState<{ name: string; code: string; contact?: string } | null>(null);
 
   const fetchSolicitudes = useCallback(async () => {
     setLoading(true);
@@ -150,8 +154,8 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
           return updated;
         });
         profileCreatedNow = true;
-        if (created?.user_uid) {
-          setNotice(`Cuenta creada para ${solicitud.nombre}. Envíale su ID: ${created.user_uid}`);
+        if (created?.access_code) {
+          setCreatedAccount({ name: solicitud.nombre, code: created.access_code, contact: solicitud.contacto });
         }
         void fetchStats();
       } catch (error) {
@@ -174,9 +178,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
           solicitud.id === solicitudId ? { ...solicitud, estado } : solicitud,
         );
       setSolicitudes(updated);
-      setSelectedRequest((current) =>
-        current?.id === solicitudId ? { ...current, estado } : current,
-      );
+      setSelectedRequest(null); // cierra el detalle de la solicitud
     } catch (error) {
       console.error("Failed to update account request:", error);
       setLoadError(
@@ -214,8 +216,11 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
       : parsedDate.toLocaleDateString("es-ES");
   };
 
+  const isHistory = tab === "historial";
   const sortedSolicitudes = useMemo(() => {
-    return [...solicitudes].sort((first, second) => {
+    // Pendientes arriba; aceptadas y rechazadas en el historial
+    const inTab = solicitudes.filter((item) => (item.estado === "aceptada" || item.estado === "cancelada") === isHistory);
+    return inTab.sort((first, second) => {
       let comparison = 0;
 
       if (sortBy === "estado") {
@@ -237,7 +242,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
 
       return sortDirection === "asc" ? comparison : -comparison;
     });
-  }, [solicitudes, sortBy, sortDirection]);
+  }, [solicitudes, isHistory, sortBy, sortDirection]);
 
   const totalPages = Math.ceil(sortedSolicitudes.length / PAGE_SIZE);
   const visiblePage = Math.min(currentPage, Math.max(totalPages - 1, 0));
@@ -295,15 +300,38 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
       </View>
 
       {notice ? <Text selectable accessibilityLiveRegion="polite" style={{ margin: 16, color: tint('#14232B'), fontWeight: "600" }}>{notice}</Text> : null}
+      {createdAccount ? (
+        <AccessCodeCard name={createdAccount.name} code={createdAccount.code} contact={createdAccount.contact} onClose={() => setCreatedAccount(null)} />
+      ) : null}
       {loadError ? <Text style={styles.error}>{loadError}</Text> : null}
       {statsError ? <Text style={styles.statsError}>{statsError}</Text> : null}
 
+      <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
+        {(["pendientes", "historial", "organizadores"] as const).map((t) => (
+          <TouchableOpacity
+            key={t}
+            accessibilityRole="button"
+            accessibilityState={{ selected: tab === t }}
+            onPress={() => { setTab(t); setCurrentPage(0); }}
+            style={[styles.sortButton, tab === t && styles.sortButtonActive]}
+          >
+            <Text style={[styles.sortButtonText, tab === t && styles.sortButtonTextActive]}>
+              {t === "pendientes"
+                ? `Pendientes (${solicitudes.filter((item) => item.estado !== "aceptada" && item.estado !== "cancelada").length})`
+                : t === "historial" ? "Historial" : "Organizadores"}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {tab === "organizadores" ? <OrganizersAdmin /> : (
+        <>
       <View style={styles.sectionHeader}>
         <View>
-          <Text style={styles.sectionTitle}>Solicitudes</Text>
+          <Text style={styles.sectionTitle}>{isHistory ? "Historial de solicitudes" : "Solicitudes pendientes"}</Text>
           <Text style={styles.sectionSubtitle}>
-            {solicitudes.length}{" "}
-            {solicitudes.length === 1 ? "solicitud" : "solicitudes"}
+            {sortedSolicitudes.length}{" "}
+            {sortedSolicitudes.length === 1 ? "solicitud" : "solicitudes"}
           </Text>
         </View>
         <TouchableOpacity
@@ -320,7 +348,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
         </TouchableOpacity>
       </View>
 
-      {solicitudes.length > 0 ? (
+      {sortedSolicitudes.length > 0 ? (
         <View style={styles.sortControls}>
           <Text style={styles.sortLabel}>Ordenar por</Text>
           {(["estado", "fecha"] as const).map((criterion) => {
@@ -356,10 +384,10 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
 
       {loading ? (
         <ActivityIndicator size="large" color={tint('#0B5C6B')} style={styles.loader} />
-      ) : solicitudes.length === 0 && !loadError ? (
+      ) : sortedSolicitudes.length === 0 && !loadError ? (
         <View style={styles.emptyState}>
           <Ionicons name="file-tray-outline" size={30} color={tint('#9ca3af')} />
-          <Text style={styles.emptyMessage}>No hay solicitudes todavía.</Text>
+          <Text style={styles.emptyMessage}>{isHistory ? "Aún no hay solicitudes aceptadas ni rechazadas." : "No hay solicitudes pendientes."}</Text>
         </View>
       ) : (
         <ScrollView
@@ -395,6 +423,7 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                   </Text>
                 </Pressable>
 
+                {!isHistory ? (
                 <View style={styles.rowActions}>
                   <TouchableOpacity
                     accessibilityLabel="Aceptar solicitud"
@@ -425,13 +454,14 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
                     )}
                   </TouchableOpacity>
                 </View>
+                ) : null}
               </View>
             );
           })}
         </ScrollView>
       )}
 
-      {!loading && solicitudes.length > PAGE_SIZE ? (
+      {!loading && sortedSolicitudes.length > PAGE_SIZE ? (
         <View style={styles.pagination}>
           <TouchableOpacity
             accessibilityLabel="Página anterior"
@@ -466,6 +496,8 @@ export default function AdminPanel({ onLogout }: AdminPanelProps) {
           </TouchableOpacity>
         </View>
       ) : null}
+        </>
+      )}
 
       <Modal
         animationType="fade"

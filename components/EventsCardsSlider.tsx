@@ -1,3 +1,4 @@
+import { eventDateText } from '@/lib/eventDates';
 import { dateLocale } from '@/lib/i18n';
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,7 +15,7 @@ const WIDE = 900;
 const MAX_HOT = 6;
 
 const reduced = () => Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const dateOf = (e) => new Date(e.date).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const dateOf = (e) => eventDateText(e);
 const priceOf = (e) => (Number(e.price) === 0 ? 'Gratis' : `${Number(e.price).toLocaleString(dateLocale())}\u00a0€`);
 
 // Temporizador del avance: rellena la barra del destacado activo y avisa al terminar.
@@ -66,9 +67,10 @@ function Hero({ event, wide }) {
   );
 }
 
-export default function EventsCardsSlider({ events }) {
+export default function EventsCardsSlider({ events, featured }) {
   useThemeMode();
-  const hot = Array.isArray(events) ? events.filter((e) => e.label === 'hot').slice(0, MAX_HOT) : [];
+  // Destacados automáticos (más visitas, solo próximos); si el back no los da, los marcados a mano
+  const hot = Array.isArray(featured) && featured.length ? featured.slice(0, MAX_HOT) : Array.isArray(events) ? events.filter((e) => e.label === 'hot').slice(0, MAX_HOT) : [];
   const count = hot.length;
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);

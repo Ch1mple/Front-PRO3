@@ -1,3 +1,4 @@
+import { eventDateText } from '@/lib/eventDates';
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { BackButton } from '@/components/BackButton';
 import { getEventsByUserUid, getUserByUserUid } from "@/services/apiService";
@@ -77,7 +78,7 @@ export default function UserDetailScreen() {
             {truncateWords(item.description || "")}
           </Text>
           <Text style={styles.eventMeta}>
-            {new Date(item.date).toLocaleDateString("es-ES", { dateStyle: "long", timeZone: "UTC" })} · {item.location}
+            {eventDateText(item, "full")} · {item.location}
           </Text>
         </View>
       </View>

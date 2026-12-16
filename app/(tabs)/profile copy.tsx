@@ -1,3 +1,4 @@
+import { eventDateText } from '@/lib/eventDates';
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import {
@@ -400,7 +401,7 @@ export default function ProfileScreen() {
                       resizeMode="cover"
                     />
                     <Text style={styles.eventTitle}>{item.title}</Text>
-                    <Text style={styles.eventDate}>{new Date(item.date).toLocaleDateString("es-ES", { dateStyle: "long", timeZone: "UTC" })}</Text>
+                    <Text style={styles.eventDate}>{eventDateText(item, "full")}</Text>
                     <Text style={styles.eventLocation}>{item.location}</Text>
                   </View>
                 </TouchableOpacity>

@@ -1,13 +1,15 @@
+import { eventDateText } from '@/lib/eventDates';
 import { dateLocale } from '@/lib/i18n';
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { BackButton } from '@/components/BackButton';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import EventMap from '@/components/EventMap';
-import { getEventById, getEvents } from '@/services/apiService';
+import { getEventById, getEvents, trackEventView } from '@/services/apiService';
+import { ShareEventButton } from '@/components/ShareEventButton';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/rn';
 
 // Vista detallada de un evento con imagen, título, fecha, ubicación y descripción
@@ -31,6 +33,7 @@ export default function FullEventScreen() {
           ? await getEventById(String(eventId))
           : (await getEvents()).find((e: any) => String(e.id) === String(eventId));
         setEvent(data ?? null);
+        if (data) trackEventView(String(data.id));
       } catch {
         setEvent(null);
       } finally {
@@ -56,8 +59,11 @@ export default function FullEventScreen() {
       <ScrollView contentContainerStyle={styles.content}>
 <BackButton />
         <Image source={{ uri: event.poster || 'https://via.placeholder.com/600x300' }} style={styles.image} />
-        <ThemedText type="title">{event.title}</ThemedText>
-        <Text style={styles.meta}>{new Date(event.date).toLocaleDateString(dateLocale(), { dateStyle: 'full', timeZone: 'UTC' })}, {event.location}</Text>
+        <View style={styles.titleRow}>
+          <ThemedText type="title" style={{ flex: 1 }}>{event.title}</ThemedText>
+          <ShareEventButton event={event} />
+        </View>
+        <Text style={styles.meta}>{eventDateText(event, 'full')}, {event.location}</Text>
         <Text style={styles.description}>{event.description}</Text>
         <ThemedText type="subtitle" style={styles.mapHeading}>Ubicación</ThemedText>
         <EventMap
@@ -72,6 +78,7 @@ export default function FullEventScreen() {
 }
 
 const styles = themed({
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   content: { alignSelf: 'center', maxWidth: 900, padding: 16, width: '100%' },
   image: { width: '100%', aspectRatio: 16 / 9, borderRadius: 8, marginBottom: 12 },
