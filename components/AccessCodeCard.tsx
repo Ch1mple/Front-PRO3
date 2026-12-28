@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { themed, useThemeMode } from '@/constants/theme';
 import { Pressable, Text } from '@/components/rn';
 import { Linking, Platform, Share, View } from 'react-native';
@@ -6,7 +7,7 @@ import React, { useState } from 'react';
 type Props = { name: string; code: string; contact?: string; title?: string; onClose?: () => void };
 
 export const accessMessage = (name: string, code: string) =>
-  `Hola ${name}, tu cuenta de organizador en Whatcha Doing Today está lista.\nTu código de acceso es: ${code}\nGuárdalo: es tu clave para publicar eventos.`;
+  t(`Hola ${name}, tu cuenta de organizador en Whatcha Doing Today está lista.\nTu código de acceso es: ${code}\nGuárdalo: es tu clave para publicar eventos.`);
 
 // Web: copia al portapapeles. Móvil: abre el menú de compartir (WhatsApp, correo...)
 export async function copyOrShare(text: string): Promise<boolean> {
@@ -42,7 +43,7 @@ export function AccessCodeCard({ name, code, contact, title = 'Cuenta creada', o
         {isEmail ? (
           <Pressable
             accessibilityRole="link"
-            onPress={() => Linking.openURL(`mailto:${contact}?subject=${encodeURIComponent('Tu cuenta de organizador')}&body=${encodeURIComponent(accessMessage(name, code))}`)}
+            onPress={() => Linking.openURL(`mailto:${contact}?subject=${encodeURIComponent(t('Tu cuenta de organizador'))}&body=${encodeURIComponent(accessMessage(name, code))}`)}
             style={s.btn}
           >
             <Text style={s.btnText}>Enviar por correo</Text>

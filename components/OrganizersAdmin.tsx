@@ -10,9 +10,9 @@ type Organizer = { user_uid: string; username: string; description?: string; typ
 type Pending = { org: Organizer; action: 'suspend' | 'reactivate' | 'code' };
 
 const TEXT: Record<Pending['action'], [string, string, string]> = {
-  suspend: ['Suspender cuenta', 'no podrá entrar y sus eventos dejarán de mostrarse. Podrás reactivarla cuando quieras.', 'Suspender'],
-  reactivate: ['Reactivar cuenta', 'volverá a poder entrar y sus eventos se mostrarán de nuevo.', 'Reactivar'],
-  code: ['Generar código nuevo', 'el código anterior dejará de funcionar y se cerrará su sesión.', 'Generar'],
+  suspend: ['Suspender cuenta', '¿Suspender la cuenta de "{0}"? No podrá entrar y sus eventos dejarán de mostrarse. Podrás reactivarla cuando quieras.', 'Suspender'],
+  reactivate: ['Reactivar cuenta', '¿Reactivar la cuenta de "{0}"? Volverá a poder entrar y sus eventos se mostrarán de nuevo.', 'Reactivar'],
+  code: ['Generar código nuevo', '¿Generar un código nuevo para "{0}"? El código anterior dejará de funcionar y se cerrará su sesión.', 'Generar'],
 };
 
 export function OrganizersAdmin() {
@@ -124,7 +124,7 @@ export function OrganizersAdmin() {
       <ConfirmDialog
         visible={pending !== null}
         title={dialog[0]}
-        message={pending ? `¿${dialog[0]} de "${pending.org.username}"? Con esto ${dialog[1]}` : ''}
+        message={pending ? dialog[1].replace('{0}', pending.org.username) : ''}
         confirmLabel={dialog[2]}
         destructive={pending?.action === 'suspend'}
         onCancel={() => setPending(null)}
