@@ -119,11 +119,11 @@ export function ImageGallery({ kind, value, onChange, allowClear, userUid }: Pro
             const selected = !!current && pathOf(o.url) === current;
             return (
               <Pressable key={o.id} accessibilityRole="radio" accessibilityLabel={o.name}
-                accessibilityState={{ selected }}
+                aria-checked={selected}
                 onPress={() => onChange(selected && allowClear ? '' : o.url)}
                 style={{ width: tile, gap: 4, alignItems: 'center' }}>
                 <View style={[round ? s.imgRound : s.imgWide, { width: tile, height: round ? tile : Math.round(tile * 9 / 16) }, round && { borderRadius: tile / 2 }, selected && s.selected]}>
-                  <Image source={{ uri: o.url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                  <Image source={{ uri: o.url }} accessibilityLabel="" style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                   {selected && <Ionicons name="checkmark-circle" size={22} color={tint('#0B5C6B')} style={s.tick} />}
                 </View>
                 {!round && <Text numberOfLines={1} style={s.name}>{o.name}</Text>}

@@ -71,7 +71,7 @@ export default function UserDetailScreen() {
       }
     >
       <View style={styles.eventCard}>
-        <Image source={{ uri: item.poster }} style={styles.eventPoster} />
+        <Image source={{ uri: item.poster }} accessibilityLabel={`Cartel de ${item.title}`} style={styles.eventPoster} />
         <View style={styles.eventInfo}>
           <Text style={styles.eventTitle}>{item.title}</Text>
           <Text style={styles.eventDescription}>
@@ -90,7 +90,7 @@ export default function UserDetailScreen() {
       ListHeaderComponent={
         <View style={styles.userContainer}>
 <BackButton />
-          <Image source={{ uri: user.img_url }} style={styles.avatar} />
+          <Image source={{ uri: user.img_url }} accessibilityLabel={`Foto de perfil de ${user.username}`} style={styles.avatar} />
           <Text style={styles.username}>{user.username}</Text>
           <Text style={styles.description}>{user.description}</Text>
           <Text style={styles.eventsHeader}>Eventos</Text>

@@ -58,7 +58,7 @@ export default function FullEventScreen() {
     <ThemedView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.content}>
 <BackButton />
-        <Image source={{ uri: event.poster || 'https://via.placeholder.com/600x300' }} style={styles.image} />
+        <Image source={{ uri: event.poster || 'https://via.placeholder.com/600x300' }} accessibilityLabel={`Cartel de ${event.title}`} style={styles.image} />
         <View style={styles.titleRow}>
           <ThemedText type="title" style={{ flex: 1 }}>{event.title}</ThemedText>
           <ShareEventButton event={event} />

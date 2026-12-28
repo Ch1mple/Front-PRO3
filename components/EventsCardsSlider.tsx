@@ -45,7 +45,7 @@ function Hero({ event, wide }) {
     <Pressable accessibilityRole="link" accessibilityLabel={`${event.title}, ${dateOf(event)}, ${priceOf(event)}`}
       onPress={() => navigation.navigate('FullEvent', { eventId: event.id })}
       style={[s.hero, wide ? s.heroWide : s.heroNarrow]}>
-      <Image source={{ uri: event.poster }} style={s.cover} contentFit="cover" transition={reduced() ? 0 : 400} />
+      <Image source={{ uri: event.poster }} accessibilityLabel="" style={s.cover} contentFit="cover" transition={reduced() ? 0 : 400} />
       <LinearGradient
         colors={wide ? ['rgba(8,20,26,0.92)', 'rgba(8,20,26,0.55)', 'rgba(8,20,26,0)'] : ['rgba(8,20,26,0)', 'rgba(8,20,26,0.9)']}
         start={wide ? { x: 0, y: 0.5 } : { x: 0.5, y: 0.2 }} end={wide ? { x: 0.9, y: 0.5 } : { x: 0.5, y: 1 }}
@@ -112,7 +112,7 @@ export default function EventsCardsSlider({ events, featured }) {
                   accessibilityState={{ selected: i === index }} onPress={() => goTo(i)}
                   style={[s.item, i === index && s.itemOn]}>
                   {i === index && <Progress key={`p${index}`} playing={playing} show onDone={() => goTo(index + 1)} />}
-                  <Image source={{ uri: event.poster }} style={s.thumb} contentFit="cover" />
+                  <Image source={{ uri: event.poster }} accessibilityLabel="" style={s.thumb} contentFit="cover" />
                   <Text style={s.itemText} numberOfLines={2}>{event.title}</Text>
                 </Pressable>
               ))}

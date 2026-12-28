@@ -49,7 +49,7 @@ export function MovieCard({ movie }: { movie: Movie }) {
 
   return (
     <View style={styles.card}>
-      <Image source={{ uri: movie.poster }} style={styles.poster} />
+      <Image source={{ uri: movie.poster }} accessibilityLabel={`Cartel de ${movie.title}`} style={styles.poster} />
 
       <View style={styles.info}>
         <Text style={styles.title}>

@@ -126,7 +126,7 @@ export default function TabTwoScreen() {
           : navigation.navigate("UserDetailScreen", { userUid: item.user_uid })
       }
     >
-      <Image source={{ uri: item.img_url }} style={styles.avatar} />
+      <Image source={{ uri: item.img_url }} accessibilityLabel={`Foto de perfil de ${item.username}`} style={styles.avatar} />
       <View style={styles.userInfo}>
         <Text style={styles.username}>{item.username}</Text>
         <Text style={styles.description}>

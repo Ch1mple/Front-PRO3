@@ -47,6 +47,7 @@ const EventCard = ({ event, distance, width }) => {
       <View style={styles.card}>
         <Image
           source={{ uri: event.poster }}
+          accessibilityLabel={`Cartel de ${event.title}`}
           style={styles.poster}
           contentFit="cover"
         />

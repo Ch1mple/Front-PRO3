@@ -54,7 +54,7 @@ export function ProfileDashboard({ user, events, deletingId, onCreate, onEditPro
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.page}>
       <View style={[s.panel, s.header]}>
-        <Image source={{ uri: user.img_url }} style={s.avatar} />
+        <Image source={{ uri: user.img_url }} accessibilityLabel={`Foto de perfil de ${user.username}`} style={s.avatar} />
         <View style={s.identity}>
           <Text accessibilityRole="header" style={s.name}>{user.username}</Text>
           {!!user.description && <Text style={s.body}>{user.description}</Text>}
@@ -90,7 +90,7 @@ export function ProfileDashboard({ user, events, deletingId, onCreate, onEditPro
         {events.map((event) => (
           <View key={event.id} style={[s.panel, s.card, { width: cardWidth }]}>
             <Pressable accessibilityRole="link" onPress={() => onOpen(event)} style={{ flexGrow: 1 }}>
-              <Image source={{ uri: event.poster }} style={s.poster} />
+              <Image source={{ uri: event.poster }} accessibilityLabel={`Cartel de ${event.title}`} style={s.poster} />
               <View style={s.info}>
                 <Text style={[s.badge, isPast(event) && s.badgePast]}>{isPast(event) ? 'Finalizado' : 'Próximo'}</Text>
                 <Text style={s.title} numberOfLines={2}>{event.title}</Text>

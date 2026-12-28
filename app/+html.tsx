@@ -18,6 +18,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#F4F6F7" />
+        <meta name="description" content="Descubre eventos, actividades y planes cerca de ti con Whatcha Doing Today." />
         <title>Whatcha Doing Today</title>
         <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('theme')==='dark'){var d=document.documentElement;d.classList.add('dark');d.style.colorScheme='dark'}}catch(e){}try{var l=localStorage.getItem('lang')||(navigator.language||'es');document.documentElement.lang=l.slice(0,2)==='en'?'en':'es'}catch(e){}" }} />
         <ScrollViewStyleReset />

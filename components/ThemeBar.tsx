@@ -23,7 +23,7 @@ export function ThemeBar() {
       <View style={s.actions}>
         <View accessibilityRole="radiogroup" style={s.langs}>
           {(['es', 'en'] as const).map((code) => (
-            <Pressable key={code} accessibilityRole="radio" accessibilityState={{ selected: lang === code }}
+            <Pressable key={code} accessibilityRole="radio" aria-checked={lang === code}
               accessibilityLabel={code === 'es' ? 'Español' : 'English'} onPress={() => setLang(code)}
               style={[s.lang, lang === code && s.langOn]}>
               <Text style={[s.langText, lang === code && s.langTextOn]}>{code.toUpperCase()}</Text>

@@ -1,4 +1,4 @@
-import { themed, useThemeMode } from '@/constants/theme';
+import { themed, tint, useThemeMode } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -31,7 +31,7 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
         const route = state.routes.find((r) => r.name === item.name);
         if (!route) return null;
         const active = current === item.name;
-        const color = active ? '#0B5C6B' : '#5A6B74';
+        const color = tint(active ? '#0B5C6B' : '#5A6B74');
         const onPress = () => {
           const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!active && !event.defaultPrevented) navigation.navigate(item.name);
@@ -46,8 +46,7 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
               styles.item,
               !side && styles.itemBottom,
               full && styles.itemFull,
-              active && styles.active,
-              pressed && { opacity: 0.7 },
+              (active || pressed) && styles.highlighted,
             ]}
           >
             <Ionicons name={active ? item.icon : `${item.icon}-outline`} size={24} color={color} />
@@ -65,7 +64,7 @@ const styles = themed({
   item: { minHeight: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 2 },
   itemBottom: { flex: 1 },
   itemFull: { minHeight: 48, flexDirection: 'row', justifyContent: 'flex-start', paddingHorizontal: 12, gap: 12 },
-  active: { backgroundColor: '#E3F0F2' },
+  highlighted: { backgroundColor: '#E3F0F2' },
   label: { fontSize: 12, fontWeight: '600' },
   labelFull: { fontSize: 15 },
 });

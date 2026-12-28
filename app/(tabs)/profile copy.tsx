@@ -345,13 +345,14 @@ export default function ProfileScreen() {
         </ThemedView>
 */}
         <View style={styles.container}>
-          <Image source={{ uri: user.img_url }} style={styles.avatar} />
+          <Image source={{ uri: user.img_url }} accessibilityLabel={`Foto de perfil de ${user.username}`} style={styles.avatar} />
           <Text style={styles.username}>{user.username}</Text>
           <Text style={styles.description}>{user.description}</Text>
           <Text style={styles.email}>{user.email}</Text>
           <View style={styles.locationRow}>
             <Image
               source={{ uri: user.location?.country_img }}
+              accessibilityLabel={user.location?.country ? `Bandera de ${user.location.country}` : ''}
               style={styles.flag}
             />
             <Text style={styles.locationText}>
@@ -397,6 +398,7 @@ export default function ProfileScreen() {
                       source={{
                         uri: item.poster || "https://via.placeholder.com/150",
                       }}
+                      accessibilityLabel={`Cartel de ${item.title}`}
                       style={styles.eventImage}
                       resizeMode="cover"
                     />
