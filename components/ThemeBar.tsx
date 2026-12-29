@@ -1,4 +1,5 @@
-import { setMode, themed, tint, useThemeMode } from '@/constants/theme';
+import { setThemePref, themed, tint, useThemeMode, useThemePref, type ThemePref } from '@/constants/theme';
+import { showToast } from '@/components/toastBus';
 import { Logo } from '@/components/Logo';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -8,10 +9,13 @@ import { setLang, useLang } from '@/lib/i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export function ThemeBar() {
-  const mode = useThemeMode();
+  useThemeMode(); // también se redibuja cuando cambia el tema del dispositivo
+  const pref = useThemePref();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const dark = mode === 'dark';
+  const next: ThemePref = pref === 'system' ? 'light' : pref === 'light' ? 'dark' : 'system';
+  const icon = pref === 'system' ? 'contrast-outline' : pref === 'light' ? 'sunny-outline' : 'moon-outline';
+  const NAMES = { system: 'Tema automático (según tu dispositivo)', light: 'Tema claro', dark: 'Tema oscuro' } as const;
   const lang = useLang();
 
   return (
@@ -30,9 +34,9 @@ export function ThemeBar() {
             </Pressable>
           ))}
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-        onPress={() => setMode(dark ? 'light' : 'dark')} style={s.button}>
-        <Ionicons name={dark ? 'sunny-outline' : 'moon-outline'} size={22} color={tint('#14232B')} />
+        <Pressable accessibilityRole="button" accessibilityLabel={`${NAMES[pref]}. Cambiar a: ${NAMES[next]}`}
+          onPress={() => { setThemePref(next); showToast(NAMES[next], 'info'); }} style={s.button}>
+          <Ionicons name={icon} size={22} color={tint('#14232B')} />
         </Pressable>
       </View>
     </View>

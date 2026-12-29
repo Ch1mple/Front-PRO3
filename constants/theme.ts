@@ -1,37 +1,67 @@
 import { useLang } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Appearance, Platform, StyleSheet } from 'react-native';
 
 export type Mode = 'light' | 'dark';
-let mode: Mode = 'light';
-const listeners = new Set<() => void>();
+/** Preferencia del usuario: seguir al dispositivo o navegador ('system') o fijar un tema. */
+export type ThemePref = 'system' | 'light' | 'dark';
 
-export function setMode(next: Mode) {
+// Tema del dispositivo (móvil) o del navegador (web, prefers-color-scheme); Appearance cubre ambos
+const systemMode = (): Mode => (Appearance.getColorScheme() === 'dark' ? 'dark' : 'light');
+
+let pref: ThemePref = 'system';
+let mode: Mode = systemMode();
+const listeners = new Set<() => void>();
+const subscribe = (notify: () => void) => { listeners.add(notify); return () => { listeners.delete(notify); }; };
+
+function apply(next: Mode) {
   mode = next;
   if (Platform.OS === 'web' && typeof document !== 'undefined') {
-    document.documentElement.style.colorScheme = next;
+    const root = document.documentElement;
+    root.style.colorScheme = next;
+    root.classList.toggle('dark', next === 'dark');
     document.body.style.backgroundColor = next === 'dark' ? '#0F1A20' : '#F4F6F7';
   }
-  AsyncStorage.setItem('theme', next).catch(() => {});
   listeners.forEach((notify) => notify());
 }
 
-/** Recupera el tema guardado (web y nativo). Llamar una vez al arrancar. */
+/** Cambia la preferencia. 'system' borra la elección guardada y vuelve a seguir al dispositivo. */
+export function setThemePref(next: ThemePref) {
+  pref = next;
+  if (next === 'system') {
+    AsyncStorage.removeItem('theme').catch(() => {});
+    apply(systemMode());
+  } else {
+    AsyncStorage.setItem('theme', next).catch(() => {});
+    apply(next);
+  }
+}
+
+export function setMode(next: Mode) { setThemePref(next); }
+
+// Si no hay elección guardada, el tema sigue los cambios del dispositivo o del navegador
+Appearance.addChangeListener(({ colorScheme }) => {
+  if (pref === 'system') apply(colorScheme === 'dark' ? 'dark' : 'light');
+});
+
+/** Recupera la preferencia guardada (web y nativo); sin ella, usa la del sistema. Llamar una vez al arrancar. */
 export async function initTheme() {
   try {
     const saved = await AsyncStorage.getItem('theme');
-    if (saved === 'dark' || saved === 'light') setMode(saved);
+    if (saved === 'dark' || saved === 'light') { pref = saved; apply(saved); return; }
   } catch {}
+  pref = 'system';
+  apply(systemMode());
 }
 
 export function useThemeMode(): Mode {
   useLang();
-  return useSyncExternalStore(
-    (notify) => { listeners.add(notify); return () => { listeners.delete(notify); }; },
-    () => mode,
-    () => 'light',
-  );
+  return useSyncExternalStore(subscribe, () => mode, () => 'light');
+}
+
+export function useThemePref(): ThemePref {
+  return useSyncExternalStore(subscribe, () => pref, () => 'system');
 }
 
 const table = (groups: Record<string, string>) =>

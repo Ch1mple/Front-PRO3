@@ -17,10 +17,11 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#F4F6F7" />
+        <meta name="theme-color" content="#F4F6F7" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0F1A20" media="(prefers-color-scheme: dark)" />
         <meta name="description" content="Descubre eventos, actividades y planes cerca de ti con Whatcha Doing Today." />
         <title>Whatcha Doing Today</title>
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('theme')==='dark'){var d=document.documentElement;d.classList.add('dark');d.style.colorScheme='dark'}}catch(e){}try{var l=localStorage.getItem('lang')||(navigator.language||'es');document.documentElement.lang=l.slice(0,2)==='en'?'en':'es'}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('theme');if(t==='dark'||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){var d=document.documentElement;d.classList.add('dark');d.style.colorScheme='dark'}}catch(e){}try{var l=localStorage.getItem('lang')||(navigator.language||'es');document.documentElement.lang=l.slice(0,2)==='en'?'en':'es'}catch(e){}" }} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: css }} />
       </head>

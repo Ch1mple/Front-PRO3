@@ -1,4 +1,4 @@
-import { eventDateText, lastDay } from '@/lib/eventDates';
+import { eventDateText, isPast, lastDay } from '@/lib/eventDates';
 import { dateLocale } from '@/lib/i18n';
 import { themed, tint, useThemeMode } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -46,10 +46,30 @@ export function ProfileDashboard({ user, events, deletingId, onCreate, onEditPro
   const [width, setWidth] = useState(0);
   const columns = width >= 900 ? 3 : width >= 580 ? 2 : 1;
   const cardWidth = width ? Math.floor((width - 16 * (columns - 1)) / columns) : '100%';
-  const today = new Date().toISOString().slice(0, 10);
-  const isPast = (e: any) => lastDay(e) < today;
-  const upcoming = events.filter((e) => !isPast(e)).length;
+  const [showHistory, setShowHistory] = useState(false);
+  // Próximos y en curso por fecha; el historial (finalizados) del más reciente al más antiguo
+  const current = events.filter((e) => !isPast(e)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const history = events.filter((e) => isPast(e)).sort((a, b) => lastDay(b).localeCompare(lastDay(a)));
+  const upcoming = current.length;
   const place = [user.location?.city, user.location?.region, user.location?.country].filter(Boolean).join(', ');
+
+  const renderCard = (event: any, past: boolean) => (
+    <View key={event.id} style={[s.panel, s.card, { width: cardWidth }, past && { opacity: 0.85 }]}>
+      <Pressable accessibilityRole="link" onPress={() => onOpen(event)} style={{ flexGrow: 1 }}>
+        <Image source={{ uri: event.poster }} accessibilityLabel={`Cartel de ${event.title}`} style={s.poster} />
+        <View style={s.info}>
+          <Text style={[s.badge, past && s.badgePast]}>{past ? 'Finalizado' : 'Próximo'}</Text>
+          <Text style={s.title} numberOfLines={2}>{event.title}</Text>
+          <Text style={s.body}>{eventDateText(event, 'full')}</Text>
+          <Text style={s.muted} numberOfLines={2}>{event.location}</Text>
+        </View>
+      </Pressable>
+      <View style={s.footer}>
+        {!past && <Button grow icon="create-outline" label="Editar" onPress={() => onEdit(event)} />}
+        <Button grow icon="trash-outline" label="Borrar" kind="danger" busy={deletingId === event.id} onPress={() => onDelete(event)} />
+      </View>
+    </View>
+  );
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.page}>
@@ -87,24 +107,24 @@ export function ProfileDashboard({ user, events, deletingId, onCreate, onEditPro
 
       <View style={s.grid} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {events.length === 0 && <Text style={s.muted}>Aún no has publicado eventos. Crea el primero con «Crear evento».</Text>}
-        {events.map((event) => (
-          <View key={event.id} style={[s.panel, s.card, { width: cardWidth }]}>
-            <Pressable accessibilityRole="link" onPress={() => onOpen(event)} style={{ flexGrow: 1 }}>
-              <Image source={{ uri: event.poster }} accessibilityLabel={`Cartel de ${event.title}`} style={s.poster} />
-              <View style={s.info}>
-                <Text style={[s.badge, isPast(event) && s.badgePast]}>{isPast(event) ? 'Finalizado' : 'Próximo'}</Text>
-                <Text style={s.title} numberOfLines={2}>{event.title}</Text>
-                <Text style={s.body}>{eventDateText(event, 'full')}</Text>
-                <Text style={s.muted} numberOfLines={2}>{event.location}</Text>
-              </View>
-            </Pressable>
-            <View style={s.footer}>
-              <Button grow icon="create-outline" label="Editar" onPress={() => onEdit(event)} />
-              <Button grow icon="trash-outline" label="Borrar" kind="danger" busy={deletingId === event.id} onPress={() => onDelete(event)} />
-            </View>
-          </View>
-        ))}
+        {events.length > 0 && current.length === 0 && <Text style={s.muted}>No tienes eventos próximos. Los finalizados están en el historial.</Text>}
+        {current.map((event) => renderCard(event, false))}
       </View>
+
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: showHistory }}
+        onPress={() => setShowHistory((open) => !open)} style={[s.panel, s.historyHeader]}>
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={s.section}>Historial de eventos ({history.length})</Text>
+          <Text style={s.muted}>Eventos finalizados, separados de los próximos</Text>
+        </View>
+        <Ionicons name={showHistory ? 'chevron-up' : 'chevron-down'} size={22} color={tint('#14232B')} />
+      </Pressable>
+      {showHistory && (
+        <View style={s.grid}>
+          {history.length === 0 && <Text style={s.muted}>Aún no tienes eventos finalizados.</Text>}
+          {history.map((event) => renderCard(event, true))}
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -131,6 +151,7 @@ const s = themed({
   danger: { backgroundColor: '#fff', borderColor: '#F1C4C0' },
   buttonText: { fontSize: 14, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  historyHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, minHeight: 44, marginTop: 8 },
   card: { overflow: 'hidden' },
   poster: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#E3F0F2' },
   info: { padding: 12, gap: 4 },

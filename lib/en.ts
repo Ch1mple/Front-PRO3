@@ -195,4 +195,14 @@ export const EN: Record<string, string> = {
   'Saturación por municipio · {0}': 'Busy days by municipality · {0}',
   'Eventos del {0}': 'Events on {0}',
   '{0} Máximo 8 MB; se recorta al centro y se comprime.': '{0} Max 8 MB; cropped to the centre and compressed.',
+  // Tema automático e historial del perfil
+  "Tema automático (según tu dispositivo)": "Automatic theme (follows your device)",
+  "Tema claro": "Light theme",
+  "Tema oscuro": "Dark theme",
+  "{0}. Cambiar a: {1}": "{0}. Switch to: {1}",
+  "Historial de eventos ({0})": "Event history ({0})",
+  "Eventos finalizados, separados de los próximos": "Finished events, kept apart from upcoming ones",
+  "Aún no tienes eventos finalizados.": "You have no finished events yet.",
+  "No tienes eventos próximos. Los finalizados están en el historial.": "You have no upcoming events. Finished ones are in the history.",
+  "Ver más ({0})": "Show more ({0})",
 };

@@ -1,4 +1,5 @@
 import { themed, useThemeMode } from '@/constants/theme';
+import { isPast } from '@/lib/eventDates';
 import debounce from "lodash.debounce";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Image, StyleSheet, View } from 'react-native';
@@ -15,10 +16,13 @@ import {
 } from "@/services/apiService";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 
+const PAGE_SIZE = 6; // resultados que se muestran cada vez
+
 export default function TabTwoScreen() {
   useThemeMode();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [shown, setShown] = useState(PAGE_SIZE);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"users" | "events" | "all">("all");
 
@@ -31,7 +35,10 @@ export default function TabTwoScreen() {
       if (filter === "events") {
         const data = await getEvents();
         // normalizamos a la misma forma que los items de usuario para el cambio en el boton
-        const mapped = (data || []).map((ev: any) => ({
+        const mapped = (data || [])
+          .filter((ev: any) => !isPast(ev)) // los eventos ya terminados no se muestran
+          .sort((a: any, b: any) => String(a.date).localeCompare(String(b.date)))
+          .map((ev: any) => ({
           event_id: ev.id,
           user_uid: ev.user_uid ?? `ev-${ev.id}`,
           username: ev.title,
@@ -68,7 +75,9 @@ export default function TabTwoScreen() {
           }
           if (filter === "all" || filter === "events") {
             const events = await getSearchEventByTitle(query);
-            eventResults = events.map((ev: any) => ({
+            eventResults = events
+              .filter((ev: any) => !isPast(ev))
+              .map((ev: any) => ({
               event_id: ev.id,
           user_uid: ev.user_uid,
               username: ev.title,
@@ -86,6 +95,11 @@ export default function TabTwoScreen() {
       }, 600),
     [fetchAll, filter],
   );
+
+  // Con cada búsqueda o filtro nuevo se vuelve a empezar por los 6 primeros
+  useEffect(() => {
+    setShown(PAGE_SIZE);
+  }, [items]);
 
   // Actualizacion de búsqueda
   useEffect(() => {
@@ -190,10 +204,21 @@ export default function TabTwoScreen() {
         <ActivityIndicator size="large" style={{ marginTop: 40 }} />
       ) : (
         <FlatList
-          data={items}
+          data={items.slice(0, shown)}
           keyExtractor={(item, index) => `${item.user_uid}-${index}`}
           renderItem={renderItem}
           ListEmptyComponent={<Text style={{ textAlign: "center", marginTop: 32 }}>Sin resultados. Prueba con otro nombre.</Text>}
+          ListFooterComponent={
+            items.length > shown ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => setShown((n) => n + PAGE_SIZE)}
+                style={styles.moreButton}
+              >
+                <Text style={styles.moreText}>{`Ver más (${items.length - shown})`}</Text>
+              </TouchableOpacity>
+            ) : null
+          }
           contentContainerStyle={{ paddingBottom: 40 }}
         />
       )}
@@ -202,6 +227,8 @@ export default function TabTwoScreen() {
 }
 
 const styles = themed({
+  moreButton: { minHeight: 44, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 24, marginTop: 16, borderRadius: 22, borderWidth: 1, borderColor: '#0B5C6B' },
+  moreText: { color: '#14232B', fontWeight: '600' },
   page: { flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center', paddingTop: 24 },
   headerImage: {
     color: "#808080",
